@@ -581,36 +581,6 @@ export function ImportCalculatorForm() {
               })}
             </ul>
           )}
-          <h3 className="mt-6 text-sm font-semibold text-ink">История расчётов</h3>
-          {historyError && <p className="mt-2 text-xs text-red-600">{historyError}</p>}
-          {calculationHistory.length === 0 ? (
-            <p className="mt-2 text-xs text-ink-soft">Сохранённых расчётов пока нет.</p>
-          ) : (
-            <ul className="mt-2 space-y-2">
-              {calculationHistory.map((item) => {
-                const vehicle = item.inputSnapshot.vehicle as Record<string, unknown> | undefined;
-                const purchase = item.inputSnapshot.purchase as Record<string, unknown> | undefined;
-                const result = item.resultSnapshot;
-                const title = [vehicle?.brand, vehicle?.model, vehicle?.trim].filter(Boolean).join(" ");
-                const rub = typeof result.vehiclePriceRub === "number" ? result.vehiclePriceRub : null;
-                return (
-                  <li key={item.id} className="rounded-lg border border-line p-3 text-xs">
-                    <div className="flex items-center justify-between gap-2">
-                      <strong>Расчёт №{item.id}</strong>
-                      <span className="text-ink-soft">{new Date(item.createdAt).toLocaleString("ru-RU")}</span>
-                    </div>
-                    <p className="mt-1 text-ink">{title || "Автомобиль не указан"}</p>
-                    <p className="mt-1 text-ink-soft">
-                      {purchase?.amount ?? "Цена не указана"} {purchase?.currency ?? ""} · {rub === null ? "—" : `${new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 0 }).format(rub)} ₽`}
-                    </p>
-                    <p className="mt-1 text-ink-soft">
-                      Курс ЦБ от {new Date(item.currencySnapshot.rateDate).toLocaleDateString("ru-RU")} · снимок сохранён
-                    </p>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
           {!selectedTrim && (
             <p className="mt-3 text-xs text-ink-soft">Комплектация не найдена в справочнике — характеристики необходимо подтвердить вручную.</p>
           )}
