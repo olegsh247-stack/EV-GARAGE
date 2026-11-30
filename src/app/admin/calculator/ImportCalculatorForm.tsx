@@ -228,7 +228,7 @@ export function ImportCalculatorForm() {
           p30SourceUrl: sourceUrl.trim() || null,
           erevSerialConfirmed,
           engineDisplacementCc: engineDisplacementValue,
-          icePowerKw: icePowerKw ? Number(icePowerKw) : null,
+          icePowerKw: icePowerValue,
           motorPeakPowerKw: motorPowerKw ? Number(motorPowerKw) : null,
           batteryKwh: batteryKwh ? Number(batteryKwh) : null,
         },
