@@ -43,7 +43,7 @@ export function ImportCalculatorForm() {
   const [selectedTrim, setSelectedTrim] = useState<VehicleReferenceTrim | null>(null);
   const [manualPowertrain, setManualPowertrain] = useState<ReferencePowertrain | "">("");
   const [year, setYear] = useState(String(new Date().getFullYear()));
-  const [month, setMonth] = useState(String(new Date().getMonth() + 1));
+  const [month, setMonth] = useState(String(new Date().getMonth() + 1));\n  const [manufactureDay, setManufactureDay] = useState("");\n  const [paymentDate, setPaymentDate] = useState(new Date().toISOString().slice(0, 10));\n  const [personalUseCriteriaConfirmed, setPersonalUseCriteriaConfirmed] = useState(false);
   const [amount, setAmount] = useState("");
   const [currency, setCurrency] = useState<ImportCurrency>("CNY");
   const [manualP30, setManualP30] = useState("");
@@ -154,7 +154,7 @@ export function ImportCalculatorForm() {
 
   const powertrain = selectedTrim?.powertrainType ?? (manualPowertrain || null);
   const p30Value = Number(manualP30.replace(",", "."));
-  const p30Valid = manualP30.trim() !== "" && Number.isFinite(p30Value) && p30Value > 0;
+  const p30Valid = manualP30.trim() !== "" && Number.isFinite(p30Value) && p30Value > 0;\n  const recyclingFee = useMemo(() => {\n    if (!powertrain) return null;\n    return calculatePersonalUseRecyclingFee({\n      powertrain,\n      p30PowerKw: p30Valid ? p30Value : null,\n      manufactureYear: Number(year),\n      manufactureMonth: Number(month),\n      manufactureDay: manufactureDay.trim() ? Number(manufactureDay) : null,\n      paymentDate,\n      personalUseCriteriaConfirmed,\n    });\n  }, [powertrain, p30Valid, p30Value, year, month, manufactureDay, paymentDate, personalUseCriteriaConfirmed]);
 
   return (
     <div className="mt-8 grid gap-6 lg:grid-cols-[minmax(0,1.2fr)_minmax(300px,0.8fr)]">
@@ -202,6 +202,11 @@ export function ImportCalculatorForm() {
             <select className={inputClass} value={month} onChange={(event) => setMonth(event.target.value)}>
               {months.map((name, index) => <option key={name} value={index + 1}>{name}</option>)}
             </select>
+          </label>
+          <label className={labelClass}>
+            День изготовления (если известен)
+            <input className={inputClass} type="number" min="1" max="31" value={manufactureDay}
+              onChange={(event) => setManufactureDay(event.target.value)} placeholder="Необязательно" />
           </label>
           <label className={labelClass}>
             Тип силовой установки
@@ -279,7 +284,37 @@ export function ImportCalculatorForm() {
         </div>
 
         <div className="mt-6 border-t border-line pt-5">
-          <h3 className="text-sm font-semibold text-ink">Состояние расчёта</h3>
+          <h3 className="text-sm font-semibold text-ink">Утилизационный сбор · РФ · 2026</h3>
+          <label className="mt-3 flex items-start gap-2 text-xs leading-5 text-ink-soft">
+            <input type="checkbox" className="mt-0.5" checked={personalUseCriteriaConfirmed}
+              onChange={(event) => setPersonalUseCriteriaConfirmed(event.target.checked)} />
+            Подтверждаю, что условия применения коэффициента для личного пользования по примечанию 7 к Перечню Постановления № 1291 выполнены.
+          </label>
+          <label className={`${labelClass} mt-3`}>
+            Дата расчёта / уплаты утильсбора
+            <input className={inputClass} type="date" value={paymentDate}
+              onChange={(event) => setPaymentDate(event.target.value)} />
+          </label>
+          {recyclingFee?.status === "calculated" ? (
+            <div className="mt-4 rounded-xl border border-line bg-surface p-4">
+              <p className="text-xs text-ink-soft">Расчётный утилизационный сбор</p>
+              <p className="mt-1 font-display text-2xl font-bold text-ink">
+                {new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 0 }).format(recyclingFee.amountRub)} ₽
+              </p>
+              <p className="mt-1 text-xs text-ink-soft">
+                20 000 ₽ × {recyclingFee.coefficient} · {recyclingFee.ageBand === "up_to_3_years" ? "до 3 лет включительно" : "старше 3 лет"} · P30 {recyclingFee.p30PowerKw} кВт
+              </p>
+              <p className="mt-2 text-xs text-ink-soft">{recyclingFee.note}</p>
+              <a className="mt-2 inline-block text-xs text-charge underline" href="https://www.kontur-extern.ru/info/normativ/document/1/504562-postanovlenie-pravitelstva-rf-ot-26-12-2013-n-1291" target="_blank" rel="noreferrer">
+                Правовая основа: Постановление № 1291
+              </a>
+            </div>
+          ) : recyclingFee?.status === "blocked" ? (
+            <p className="mt-3 rounded-lg bg-amber-50 p-3 text-xs leading-5 text-amber-800">{recyclingFee.reason}</p>
+          ) : (
+            <p className="mt-3 text-xs text-ink-soft">Выбери силовую установку, укажи мощность и подтверди условия личного ввоза.</p>
+          )}
+          <h3 className="mt-6 text-sm font-semibold text-ink">Остальные платежи</h3>
           <p className="mt-2 text-sm text-ink-soft">
             Сейчас доступен пересчёт цены в рубли. Таможенные платежи и утильсбор не показываются как готовые суммы, пока не загружены и не проверены правила для выбранного типа силовой установки и даты ввоза.
           </p>
