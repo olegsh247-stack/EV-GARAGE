@@ -79,6 +79,8 @@ export function ImportCalculatorForm() {
     createdAt: string;
   }>>([]);
   const [historyError, setHistoryError] = useState("");
+  const [calculationMessage, setCalculationMessage] = useState("");
+  const [calculationError, setCalculationError] = useState("");
 
   useEffect(() => {
     let active = true;
@@ -96,8 +98,8 @@ export function ImportCalculatorForm() {
   async function refreshRatesAndCalculate() {
     setLoadingRates(true);
     setRateError("");
-    setSaveError("");
-    setSaveMessage("");
+    setCalculationError("");
+    setCalculationMessage("");
     let freshRatesReceived = false;
     try {
       const response = await fetch("/api/admin/calculator/vehicles?type=rates", {
@@ -159,11 +161,11 @@ export function ImportCalculatorForm() {
         createdAt: savedData.calculation.createdAt,
       };
       setCalculationHistory((current) => [savedCalculation, ...current].slice(0, 20));
-      setSaveMessage(`Расчёт №${savedCalculation.id} сохранён вместе с курсами ЦБ.`);
+      setCalculationMessage(`Расчёт №${savedCalculation.id} сохранён вместе с курсами ЦБ.`);
     } catch (error) {
       const message = error instanceof Error ? error.message : "Не удалось выполнить расчёт";
       if (freshRatesReceived) {
-        setSaveError(message);
+        setCalculationError(message);
       } else {
         setRates(null);
         setRateError(message);
@@ -467,6 +469,8 @@ export function ImportCalculatorForm() {
           className="mt-5 rounded-full bg-charge px-5 py-3 text-sm font-semibold text-white transition-colors hover:opacity-90 disabled:opacity-50">
           {loadingRates ? "Получаю курс ЦБ…" : "Получить актуальный курс и рассчитать"}
         </button>
+        {calculationMessage && <p className="mt-3 text-xs text-charge">{calculationMessage}</p>}
+        {calculationError && <p className="mt-3 text-xs text-red-600">{calculationError}</p>}
         <p className="mt-2 text-xs text-ink-soft">Курс запрашивается заново при каждом нажатии. Используется последний опубликованный официальный курс ЦБ РФ, а не биржевая котировка в реальном времени.</p>
 
         <div className="mt-6 rounded-xl bg-surface p-4">
@@ -538,6 +542,36 @@ export function ImportCalculatorForm() {
           <p className="mt-2 text-sm text-ink-soft">
             Пересчёт цены в рубли и расчёт утильсбора для BEV/EREV на 2026 год доступны отдельно. Таможенные пошлины, сбор за таможенные операции и логистика пока не включены. Возрастная категория таможни определяется отдельно по предполагаемой дате оформления.
           </p>
+          <h3 className="mt-6 text-sm font-semibold text-ink">История расчётов</h3>
+          {historyError && <p className="mt-2 text-xs text-red-600">{historyError}</p>}
+          {calculationHistory.length === 0 ? (
+            <p className="mt-2 text-xs text-ink-soft">Сохранённых расчётов пока нет.</p>
+          ) : (
+            <ul className="mt-2 space-y-2">
+              {calculationHistory.map((item) => {
+                const vehicle = item.inputSnapshot.vehicle as Record<string, unknown> | undefined;
+                const purchase = item.inputSnapshot.purchase as Record<string, unknown> | undefined;
+                const result = item.resultSnapshot;
+                const title = [vehicle?.brand, vehicle?.model, vehicle?.trim].filter(Boolean).join(" ");
+                const rub = typeof result.vehiclePriceRub === "number" ? result.vehiclePriceRub : null;
+                return (
+                  <li key={item.id} className="rounded-lg border border-line p-3 text-xs">
+                    <div className="flex items-center justify-between gap-2">
+                      <strong>Расчёт №{item.id}</strong>
+                      <span className="text-ink-soft">{new Date(item.createdAt).toLocaleString("ru-RU")}</span>
+                    </div>
+                    <p className="mt-1 text-ink">{title || "Автомобиль не указан"}</p>
+                    <p className="mt-1 text-ink-soft">
+                      {purchase?.amount ?? "Цена не указана"} {purchase?.currency ?? ""} · {rub === null ? "—" : `${new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 0 }).format(rub)} ₽`}
+                    </p>
+                    <p className="mt-1 text-ink-soft">
+                      Курс ЦБ от {new Date(item.currencySnapshot.rateDate).toLocaleDateString("ru-RU")} · снимок сохранён
+                    </p>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
           <h3 className="mt-6 text-sm font-semibold text-ink">История расчётов</h3>
           {historyError && <p className="mt-2 text-xs text-red-600">{historyError}</p>}
           {calculationHistory.length === 0 ? (
