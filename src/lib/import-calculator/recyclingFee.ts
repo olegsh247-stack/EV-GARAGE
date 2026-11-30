@@ -11,6 +11,7 @@ export type RecyclingFeeInput = {
   manufactureDay?: number | null;
   paymentDate: string;
   personalUseCriteriaConfirmed: boolean;
+  erevSerialConfirmed: boolean;
 };
 
 export type RecyclingFeeResult =
@@ -88,6 +89,13 @@ function getAgeBand(
 export function calculatePersonalUseRecyclingFee(
   input: RecyclingFeeInput,
 ): RecyclingFeeResult {
+  if (input.powertrain === "EREV" && !input.erevSerialConfirmed) {
+    return {
+      status: "blocked",
+      reason: "Для EREV нужно подтвердить по техдокументации, что ДВС работает только как генератор и не имеет механической связи с трансмиссией.",
+    };
+  }
+
   if (input.powertrain !== "BEV" && input.powertrain !== "EREV") {
     return {
       status: "blocked",
