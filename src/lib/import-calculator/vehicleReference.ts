@@ -37,17 +37,23 @@ type TrimRow = {
   production_month_to: number | null;
   powertrain_type: ReferencePowertrain;
   engine_displacement_cc: number | null;
-  ice_power_kw: number | null;
-  ice_power_hp: number | null;
-  motor_power_kw: number | null;
-  motor_power_hp: number | null;
-  motor_power_p30_kw: number | null;
-  battery_kwh: number | null;
+  ice_power_kw: number | string | null;
+  ice_power_hp: number | string | null;
+  motor_power_kw: number | string | null;
+  motor_power_hp: number | string | null;
+  motor_power_p30_kw: number | string | null;
+  battery_kwh: number | string | null;
   drivetrain: string | null;
   data_status: ReferenceDataStatus;
-  confidence: number | null;
+  confidence: number | string | null;
   verified_at: Date | null;
 };
+
+function nullableNumber(value: number | string | null): number | null {
+  if (value === null) return null;
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? parsed : null;
+}
 
 function mapBrand(row: BrandRow): VehicleReferenceBrand {
   return {
@@ -84,15 +90,15 @@ function mapTrim(row: TrimRow): VehicleReferenceTrim {
     productionMonthTo: row.production_month_to,
     powertrainType: row.powertrain_type,
     engineDisplacementCc: row.engine_displacement_cc,
-    icePowerKw: row.ice_power_kw,
-    icePowerHp: row.ice_power_hp,
-    motorPowerKw: row.motor_power_kw,
-    motorPowerHp: row.motor_power_hp,
-    motorPowerP30Kw: row.motor_power_p30_kw,
-    batteryKwh: row.battery_kwh,
+    icePowerKw: nullableNumber(row.ice_power_kw),
+    icePowerHp: nullableNumber(row.ice_power_hp),
+    motorPowerKw: nullableNumber(row.motor_power_kw),
+    motorPowerHp: nullableNumber(row.motor_power_hp),
+    motorPowerP30Kw: nullableNumber(row.motor_power_p30_kw),
+    batteryKwh: nullableNumber(row.battery_kwh),
     drivetrain: row.drivetrain,
     dataStatus: row.data_status,
-    confidence: row.confidence,
+    confidence: nullableNumber(row.confidence),
     verifiedAt: row.verified_at?.toISOString() ?? null,
   };
 }
