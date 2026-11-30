@@ -300,6 +300,12 @@ export function ImportCalculatorForm() {
 
   const recyclingFee = useMemo(() => {
     if (!powertrain) return null;
+    if (!month) {
+      return {
+        status: "blocked" as const,
+        reason: "Для определения возрастной ставки утильсбора нужен месяц изготовления; одного года недостаточно.",
+      };
+    }
     return calculatePersonalUseRecyclingFee({
       powertrain,
       p30PowerKw: p30Valid ? p30Value : null,
@@ -508,6 +514,9 @@ export function ImportCalculatorForm() {
           ) : (
             <p className="mt-3 rounded-lg bg-amber-50 p-3 text-xs leading-5 text-amber-800">{customsAge.reason}</p>
           )}
+          <p className="mt-2 text-xs leading-5 text-ink-soft">
+            Это предварительная классификация по введённым данным. Таможенный орган устанавливает дату изготовления по регистрационным документам и сведениям изготовителя.
+          </p>
           <h3 className="mt-6 text-sm font-semibold text-ink">Утилизационный сбор · РФ · 2026</h3>
           <label className="mt-3 flex items-start gap-2 text-xs leading-5 text-ink-soft">
             <input type="checkbox" className="mt-0.5" checked={personalUseCriteriaConfirmed}
