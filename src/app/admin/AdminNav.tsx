@@ -65,6 +65,12 @@ export async function AdminNav({ title }: { title: string }) {
           Архив
         </Link>
         <Link
+          href="/admin/calculator"
+          className="flex items-center gap-1.5 rounded-full border border-line px-4 py-2 text-xs font-medium text-ink transition-colors hover:border-charge hover:text-charge"
+        >
+          Калькулятор
+        </Link>
+        <Link
           href="/admin/contacts"
           className="flex items-center gap-1.5 rounded-full border border-line px-4 py-2 text-xs font-medium text-ink transition-colors hover:border-charge hover:text-charge"
         >
