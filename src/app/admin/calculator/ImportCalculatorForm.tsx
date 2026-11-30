@@ -624,7 +624,7 @@ export function ImportCalculatorForm() {
         </button>
         {calculationMessage && <p className="mt-3 text-xs text-charge">{calculationMessage}</p>}
         {calculationError && <p className="mt-3 text-xs text-red-600">{calculationError}</p>}
-        <p className="mt-2 text-xs text-ink-soft">Курсы запрашиваются заново при каждом нажатии. Для цены и логистики используется последний курс ЦБ; для таможни — курс на дату оформления. Для будущей даты это оценка по последнему опубликованному курсу.</p>
+        <p className="mt-2 text-xs text-ink-soft">Курсы запрашиваются заново при каждом нажатии. Для отображения цены используется последний курс ЦБ; для таможенных платежей и логистики — курс на дату оформления. Для будущей даты это оценка по последнему опубликованному курсу.</p>
 
         <div className="mt-6 rounded-xl bg-surface p-4">
           <p className="text-xs font-medium text-ink-soft">Стоимость в рублях по курсу ЦБ</p>
@@ -702,8 +702,8 @@ export function ImportCalculatorForm() {
           )}
           <h3 className="mt-6 text-sm font-semibold text-ink">Логистика</h3>
           <p className="mt-2 text-sm text-ink-soft">
-            {typeof logisticsRub === "number" ? `${new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 0 }).format(logisticsRub)} ₽` : "Для пересчёта логистики сначала получи актуальные курсы ЦБ."}
-            {" "}Логистика учитывается в общей стоимости, но не включается в стоимость автомобиля для расчёта таможенных платежей.
+            {typeof logisticsRub === "number" ? `${new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 0 }).format(logisticsRub)} ₽` : "Для пересчёта логистики сначала получи курс ЦБ на дату оформления."}
+            {" "}Логистика учитывается в общей стоимости по курсу на дату оформления, но не включается в стоимость автомобиля для расчёта таможенных платежей.
           </p>
           <h3 className="mt-6 text-sm font-semibold text-ink">Общая стоимость</h3>
           {totalBeforeRecycling !== null ? (
