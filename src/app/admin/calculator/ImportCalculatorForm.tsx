@@ -51,6 +51,7 @@ export function ImportCalculatorForm() {
   const [amount, setAmount] = useState("");
   const [currency, setCurrency] = useState<ImportCurrency>("CNY");
   const [manualP30, setManualP30] = useState("");
+  const [p30Source, setP30Source] = useState("");
   const [rates, setRates] = useState<CurrencyRates | null>(null);
   const [rateError, setRateError] = useState("");
   const [loadingRates, setLoadingRates] = useState(true);
@@ -164,13 +165,14 @@ export function ImportCalculatorForm() {
     return calculatePersonalUseRecyclingFee({
       powertrain,
       p30PowerKw: p30Valid ? p30Value : null,
+      p30Source,
       manufactureYear: Number(year),
       manufactureMonth: Number(month),
       manufactureDay: manufactureDay.trim() ? Number(manufactureDay) : null,
       paymentDate,
       personalUseCriteriaConfirmed,
     });
-  }, [powertrain, p30Valid, p30Value, year, month, manufactureDay, paymentDate, personalUseCriteriaConfirmed]);
+  }, [powertrain, p30Valid, p30Value, year, month, manufactureDay, paymentDate, personalUseCriteriaConfirmed, p30Source]);
 
   return (
     <div className="mt-8 grid gap-6 lg:grid-cols-[minmax(0,1.2fr)_minmax(300px,0.8fr)]">
@@ -241,8 +243,14 @@ export function ImportCalculatorForm() {
             <input className={inputClass} inputMode="decimal" value={manualP30}
               onChange={(event) => setManualP30(event.target.value)} placeholder="Только подтверждённое значение" />
             <span className="mt-1 block text-xs text-ink-soft">
-              Не заменяй её пиковой мощностью. Источник значения нужно подтвердить отдельно.
+              Не заменяй её пиковой мощностью. Укажи источник из документов на автомобиль.
             </span>
+          </label>
+          <label className={labelClass}>
+            Источник 30-минутной мощности
+            <input className={inputClass} value={p30Source}
+              onChange={(event) => setP30Source(event.target.value)}
+              placeholder="Например, ЭПТС, СБКТС или ОТТС" />
           </label>
         </div>
 
