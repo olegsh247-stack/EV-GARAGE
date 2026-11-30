@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { calculatePersonalUseRecyclingFee } from "@/lib/import-calculator/recyclingFee";
+import { calculatePersonalImportCustoms, type CustomsPaymentResult } from "@/lib/import-calculator/customsDuty";
 import { classifyCustomsAge } from "@/lib/import-calculator/customsAge";
 import type {
   CurrencyRates,
@@ -17,10 +18,18 @@ const months = [
   "Июль", "Август", "Сентябрь", "Октябрь", "Ноябрь", "Декабрь",
 ];
 
+type LogisticsCurrency = ImportCurrency | "RUB";
+type CalculationCurrencySnapshot = { current: CurrencyRates; customs: CurrencyRates };
+
 const currencyLabels: Record<ImportCurrency, string> = {
   CNY: "Китайский юань (CNY)",
   USD: "Доллар США (USD)",
   EUR: "Евро (EUR)",
+};
+
+const logisticsCurrencyLabels: Record<LogisticsCurrency, string> = {
+  ...currencyLabels,
+  RUB: "Российский рубль (RUB)",
 };
 
 const powertrainLabels: Record<ReferencePowertrain, string> = {
@@ -58,6 +67,8 @@ export function ImportCalculatorForm() {
   const [personalUseCriteriaConfirmed, setPersonalUseCriteriaConfirmed] = useState(false);
   const [amount, setAmount] = useState("");
   const [currency, setCurrency] = useState<ImportCurrency>("CNY");
+  const [logisticsAmount, setLogisticsAmount] = useState("");
+  const [logisticsCurrency, setLogisticsCurrency] = useState<LogisticsCurrency>("CNY");
   const [manualP30, setManualP30] = useState("");
   const [engineDisplacementCc, setEngineDisplacementCc] = useState("");
   const [icePowerKw, setIcePowerKw] = useState("");
@@ -66,6 +77,7 @@ export function ImportCalculatorForm() {
   const [sourceName, setSourceName] = useState("");
   const [sourceUrl, setSourceUrl] = useState("");
   const [rates, setRates] = useState<CurrencyRates | null>(null);
+  const [customsRates, setCustomsRates] = useState<CurrencyRates | null>(null);
   const [rateError, setRateError] = useState("");
   const [loadingRates, setLoadingRates] = useState(false);
   const [savingReference, setSavingReference] = useState(false);
@@ -74,7 +86,7 @@ export function ImportCalculatorForm() {
   const [calculationHistory, setCalculationHistory] = useState<Array<{
     id: string;
     inputSnapshot: Record<string, unknown>;
-    currencySnapshot: CurrencyRates;
+    currencySnapshot: CalculationCurrencySnapshot;
     resultSnapshot: Record<string, unknown>;
     createdAt: string;
   }>>([]);
@@ -100,6 +112,7 @@ export function ImportCalculatorForm() {
     setRateError("");
     setCalculationError("");
     setCalculationMessage("");
+    setCustomsRates(null);
     let freshRatesReceived = false;
     try {
       const response = await fetch("/api/admin/calculator/vehicles?type=rates", {
@@ -111,10 +124,67 @@ export function ImportCalculatorForm() {
       freshRatesReceived = true;
       setRates(data);
 
+      const customsRateResponse = await fetch(
+        `/api/admin/calculator/vehicles?type=customs-rates&date=${encodeURIComponent(customsDeclarationDate)}`,
+        { cache: "no-store", headers: { Accept: "application/json" } },
+      );
+      if (!customsRateResponse.ok) {
+        const errorData = await customsRateResponse.json().catch(() => ({}));
+        throw new Error(errorData.error ?? "Не удалось получить курс ЦБ на дату таможенного оформления.");
+      }
+      const customsRateData = (await customsRateResponse.json()) as CurrencyRates;
+      setCustomsRates(customsRateData);
+
       const enteredAmount = Number(amount.replace(",", "."));
-      const vehiclePriceRub = Number.isFinite(enteredAmount) && enteredAmount > 0
+      const validAmount = Number.isFinite(enteredAmount) && enteredAmount > 0;
+      const vehiclePriceRub = validAmount
         ? enteredAmount * data.rates[currency].rubPerUnit
         : null;
+      const customsValueRub = validAmount
+        ? enteredAmount * customsRateData.rates[currency].rubPerUnit
+        : null;
+      const enteredLogistics = Number(logisticsAmount.replace(",", "."));
+      const validLogistics = logisticsAmount.trim() !== "" && Number.isFinite(enteredLogistics) && enteredLogistics > 0;
+      const logisticsRub = !validLogistics
+        ? 0
+        : logisticsCurrency === "RUB"
+          ? enteredLogistics
+          : enteredLogistics * data.rates[logisticsCurrency].rubPerUnit;
+
+      let customsPayment: CustomsPaymentResult = {
+        status: "blocked",
+        reason: !validAmount
+          ? "Укажи цену автомобиля для расчёта таможенных платежей."
+          : !powertrain
+            ? "Укажи тип силовой установки."
+            : customsAge.status === "blocked"
+              ? customsAge.reason
+              : "Не удалось определить таможенные платежи.",
+      };
+      if (validAmount && powertrain && customsAge.status === "calculated" && customsValueRub !== null) {
+        customsPayment = calculatePersonalImportCustoms({
+          powertrain,
+          ageCategory: customsAge.category,
+          customsValueRub,
+          eurRubRate: customsRateData.rates.EUR.rubPerUnit,
+          engineDisplacementCc: engineDisplacementCc ? Number(engineDisplacementCc) : null,
+          p30PowerKw: p30Valid ? p30Value : null,
+          p30Source: sourceName,
+          declarationDate: customsDeclarationDate,
+        });
+      }
+
+      const customsTotal = customsPayment.status === "calculated"
+        ? customsPayment.totalCustomsRub
+        : null;
+      const totalBeforeRecycling = vehiclePriceRub !== null && customsTotal !== null
+        ? vehiclePriceRub + logisticsRub + customsTotal
+        : null;
+      const recyclingFeeRub = recyclingFee?.status === "calculated" ? recyclingFee.amountRub : null;
+      const totalImportCostRub = totalBeforeRecycling !== null && recyclingFeeRub !== null
+        ? totalBeforeRecycling + recyclingFeeRub
+        : null;
+
       const inputSnapshot = {
         vehicle: {
           brand: brandName.trim(),
@@ -132,42 +202,56 @@ export function ImportCalculatorForm() {
           batteryKwh: batteryKwh ? Number(batteryKwh) : null,
         },
         purchase: {
-          amount: Number.isFinite(enteredAmount) && enteredAmount > 0 ? enteredAmount : null,
+          amount: validAmount ? enteredAmount : null,
           currency,
+        },
+        logistics: {
+          amount: validLogistics ? enteredLogistics : 0,
+          currency: logisticsCurrency,
         },
         dates: { customsDeclarationDate, recyclingFeePaymentDate: paymentDate },
         personalUseCriteriaConfirmed,
       };
-      const resultSnapshot = { vehiclePriceRub, customsAge, recyclingFee };
+      const currencySnapshot = { current: data, customs: customsRateData };
+      const resultSnapshot = {
+        vehiclePriceRub,
+        customsValueRub,
+        customsPayment,
+        logisticsRub,
+        recyclingFee,
+        totalBeforeRecycling,
+        totalImportCostRub,
+      };
       const savedResponse = await fetch("/api/admin/calculator/calculations", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           inputSnapshot,
-          currencySnapshot: data,
+          currencySnapshot,
           resultSnapshot,
         }),
       });
       const savedData = await savedResponse.json().catch(() => ({}));
       if (!savedResponse.ok) {
-        throw new Error(savedData.error ?? "Курс получен, но сохранить расчёт не удалось.");
+        throw new Error(savedData.error ?? "Курсы получены, но сохранить расчёт не удалось.");
       }
 
       const savedCalculation = {
         id: String(savedData.calculation.id),
         inputSnapshot,
-        currencySnapshot: data,
+        currencySnapshot,
         resultSnapshot,
         createdAt: savedData.calculation.createdAt,
       };
       setCalculationHistory((current) => [savedCalculation, ...current].slice(0, 20));
-      setCalculationMessage(`Расчёт №${savedCalculation.id} сохранён вместе с курсами ЦБ.`);
+      setCalculationMessage(`Расчёт №${savedCalculation.id} сохранён вместе с курсами ЦБ и таможенным расчётом.`);
     } catch (error) {
       const message = error instanceof Error ? error.message : "Не удалось выполнить расчёт";
       if (freshRatesReceived) {
         setCalculationError(message);
       } else {
         setRates(null);
+        setCustomsRates(null);
         setRateError(message);
       }
     } finally {
@@ -280,6 +364,13 @@ export function ImportCalculatorForm() {
     }
   }
 
+  const logisticsValue = Number(logisticsAmount.replace(",", "."));
+  const logisticsRub = !logisticsAmount.trim() || !Number.isFinite(logisticsValue) || logisticsValue <= 0
+    ? 0
+    : logisticsCurrency === "RUB"
+      ? logisticsValue
+      : rates ? logisticsValue * rates.rates[logisticsCurrency].rubPerUnit : null;
+
   const priceRub = useMemo(() => {
     const value = Number(amount.replace(",", "."));
     const rate = rates?.rates[currency]?.rubPerUnit;
@@ -315,6 +406,36 @@ export function ImportCalculatorForm() {
           paymentDate,
           personalUseCriteriaConfirmed,
         });
+ 
+  const customsValueRub = customsRates?.requestedDate === customsDeclarationDate && amount.trim() !== ""
+    ? Number.isFinite(Number(amount.replace(",", "."))) && Number(amount.replace(",", ".")) > 0
+      ? Number(amount.replace(",", ".")) * customsRates.rates[currency].rubPerUnit
+      : null
+    : null;
+  const customsPayment: CustomsPaymentResult = !customsRates || customsRates.requestedDate !== customsDeclarationDate
+    ? { status: "blocked", reason: "Нажми «Получить курсы ЦБ и рассчитать платежи» для получения курса на дату оформления." }
+    : !powertrain
+      ? { status: "blocked", reason: "Укажи тип силовой установки." }
+      : customsAge.status === "blocked"
+        ? { status: "blocked", reason: customsAge.reason }
+        : customsValueRub === null
+          ? { status: "blocked", reason: "Укажи корректную цену автомобиля." }
+          : calculatePersonalImportCustoms({
+              powertrain,
+              ageCategory: customsAge.category,
+              customsValueRub,
+              eurRubRate: customsRates.rates.EUR.rubPerUnit,
+              engineDisplacementCc: engineDisplacementCc ? Number(engineDisplacementCc) : null,
+              p30PowerKw: p30Valid ? p30Value : null,
+              p30Source: sourceName,
+              declarationDate: customsDeclarationDate,
+            });
+  const totalBeforeRecycling = priceRub !== null && typeof logisticsRub === "number" && customsPayment.status === "calculated"
+    ? priceRub + logisticsRub + customsPayment.totalCustomsRub
+    : null;
+  const totalImportCostRub = totalBeforeRecycling !== null && recyclingFee?.status === "calculated"
+    ? totalBeforeRecycling + recyclingFee.amountRub
+    : null;
 
   return (
     <div className="mt-8 grid gap-6 lg:grid-cols-[minmax(0,1.2fr)_minmax(300px,0.8fr)]">
@@ -469,13 +590,27 @@ export function ImportCalculatorForm() {
           </select>
         </label>
 
+        <label className={`${labelClass} mt-4`}>
+          Логистика (доставка, страхование и прочие расходы)
+          <input className={inputClass} type="number" min="0" step="any" value={logisticsAmount}
+            onChange={(event) => setLogisticsAmount(event.target.value)} placeholder="Необязательно" />
+        </label>
+        <label className={`${labelClass} mt-4`}>
+          Валюта логистики
+          <select className={inputClass} value={logisticsCurrency}
+            onChange={(event) => setLogisticsCurrency(event.target.value as LogisticsCurrency)}>
+            {(Object.keys(logisticsCurrencyLabels) as LogisticsCurrency[]).map((code) =>
+              <option key={code} value={code}>{logisticsCurrencyLabels[code]}</option>
+            )}
+          </select>
+        </label>
         <button type="button" onClick={refreshRatesAndCalculate} disabled={loadingRates}
           className="mt-5 rounded-full bg-charge px-5 py-3 text-sm font-semibold text-white transition-colors hover:opacity-90 disabled:opacity-50">
-          {loadingRates ? "Получаю курс ЦБ…" : "Получить актуальный курс и рассчитать"}
+          {loadingRates ? "Получаю курсы ЦБ…" : "Получить курсы ЦБ и рассчитать платежи"}
         </button>
         {calculationMessage && <p className="mt-3 text-xs text-charge">{calculationMessage}</p>}
         {calculationError && <p className="mt-3 text-xs text-red-600">{calculationError}</p>}
-        <p className="mt-2 text-xs text-ink-soft">Курс запрашивается заново при каждом нажатии. Используется последний опубликованный официальный курс ЦБ РФ, а не биржевая котировка в реальном времени.</p>
+        <p className="mt-2 text-xs text-ink-soft">Курсы запрашиваются заново при каждом нажатии. Для цены и логистики используется последний курс ЦБ; для таможни — курс на дату оформления. Для будущей даты это оценка по последнему опубликованному курсу.</p>
 
         <div className="mt-6 rounded-xl bg-surface p-4">
           <p className="text-xs font-medium text-ink-soft">Стоимость в рублях по курсу ЦБ</p>
@@ -515,6 +650,56 @@ export function ImportCalculatorForm() {
           <p className="mt-2 text-xs leading-5 text-ink-soft">
             Это предварительная классификация по введённым данным. Таможенный орган устанавливает дату изготовления по регистрационным документам и сведениям изготовителя.
           </p>
+          <h3 className="mt-6 text-sm font-semibold text-ink">Таможенные платежи · РФ</h3>
+          {customsPayment.status === "calculated" ? (
+            <div className="mt-3 rounded-xl border border-line bg-surface p-4">
+              <p className="text-sm font-semibold text-ink">{customsPayment.methodLabel}</p>
+              <p className="mt-1 text-xs text-ink-soft">
+                Таможенная стоимость: {new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 0 }).format(customsPayment.customsValueRub)} ₽ · {customsPayment.customsValueEur.toFixed(2)} €
+              </p>
+              {customsPayment.method === "unified_rate" ? (
+                <p className="mt-3 text-sm text-ink">
+                  Единый платёж: <strong>{new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 0 }).format(customsPayment.unifiedPaymentRub ?? 0)} ₽</strong>
+                  <span className="block text-xs text-ink-soft">{customsPayment.unifiedPaymentEur?.toFixed(2)} € по ставке ЕАЭС</span>
+                </p>
+              ) : (
+                <div className="mt-3 space-y-1 text-sm text-ink">
+                  <p>Ввозная пошлина (15%): <strong>{new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 0 }).format(customsPayment.customsDutyRub)} ₽</strong></p>
+                  <p>Акциз по P30: <strong>{new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 0 }).format(customsPayment.exciseRub)} ₽</strong></p>
+                  <p>НДС ({Math.round(customsPayment.vatRate * 100)}%): <strong>{new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 0 }).format(customsPayment.vatRub)} ₽</strong></p>
+                </div>
+              )}
+              <p className="mt-3 text-sm text-ink">Сбор за таможенные операции: <strong>{new Intl.NumberFormat("ru-RU").format(customsPayment.customsFeeRub)} ₽</strong></p>
+              <div className="mt-3 border-t border-line pt-3">
+                <p className="text-xs text-ink-soft">Всего таможенных платежей</p>
+                <p className="font-display text-2xl font-bold text-ink">{new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 0 }).format(customsPayment.totalCustomsRub)} ₽</p>
+              </div>
+              {customsRates?.isEstimate && <p className="mt-2 text-xs text-amber-700">Дата оформления в будущем: использован последний доступный курс ЦБ от {new Date(customsRates.rateDate).toLocaleDateString("ru-RU")}.</p>}
+              {customsPayment.warnings.map((warning) => <p key={warning} className="mt-2 text-xs text-amber-700">{warning}</p>)}
+              <p className="mt-2 text-xs text-ink-soft">Курс для таможни: {new Date(customsRates?.rateDate ?? customsDeclarationDate).toLocaleDateString("ru-RU")}.</p>
+            </div>
+          ) : (
+            <p className="mt-3 rounded-lg bg-amber-50 p-3 text-xs leading-5 text-amber-800">{customsPayment.reason}</p>
+          )}
+          <h3 className="mt-6 text-sm font-semibold text-ink">Логистика</h3>
+          <p className="mt-2 text-sm text-ink-soft">
+            {typeof logisticsRub === "number" ? `${new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 0 }).format(logisticsRub)} ₽` : "Для пересчёта логистики сначала получи актуальные курсы ЦБ."}
+            {" "}Логистика учитывается в общей стоимости, но не включается в стоимость автомобиля для расчёта таможенных платежей.
+          </p>
+          <h3 className="mt-6 text-sm font-semibold text-ink">Общая стоимость</h3>
+          {totalBeforeRecycling !== null ? (
+            <div className="mt-3 rounded-xl border border-line bg-surface p-4">
+              <p className="text-xs text-ink-soft">Автомобиль + логистика + таможенные платежи</p>
+              <p className="font-display text-2xl font-bold text-ink">{new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 0 }).format(totalBeforeRecycling)} ₽</p>
+              {totalImportCostRub !== null ? (
+                <p className="mt-2 text-sm text-ink">С утилизационным сбором: <strong>{new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 0 }).format(totalImportCostRub)} ₽</strong></p>
+              ) : (
+                <p className="mt-2 text-xs text-amber-700">Утилизационный сбор для выбранного типа силовой установки ещё не рассчитан — итоговая стоимость неполная.</p>
+              )}
+            </div>
+          ) : (
+            <p className="mt-2 text-xs text-ink-soft">Общая стоимость появится после успешного расчёта таможенных платежей.</p>
+          )}
           <h3 className="mt-6 text-sm font-semibold text-ink">Утилизационный сбор · РФ · 2026</h3>
           <label className="mt-3 flex items-start gap-2 text-xs leading-5 text-ink-soft">
             <input type="checkbox" className="mt-0.5" checked={personalUseCriteriaConfirmed}
@@ -572,7 +757,7 @@ export function ImportCalculatorForm() {
                       {String(purchase?.amount ?? "Цена не указана")} {String(purchase?.currency ?? "")} · {rub === null ? "—" : `${new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 0 }).format(rub)} ₽`}
                     </p>
                     <p className="mt-1 text-ink-soft">
-                      Курс ЦБ от {new Date(item.currencySnapshot.rateDate).toLocaleDateString("ru-RU")} · снимок сохранён
+                      Курс для цены от {new Date(item.currencySnapshot.current.rateDate).toLocaleDateString("ru-RU")} · курс для таможни от {new Date(item.currencySnapshot.customs.rateDate).toLocaleDateString("ru-RU")}
                     </p>
                     <details className="mt-2">
                       <summary className="cursor-pointer text-charge underline">Полный снимок расчёта</summary>
