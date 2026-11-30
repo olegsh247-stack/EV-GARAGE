@@ -574,6 +574,16 @@ export function ImportCalculatorForm() {
                     <p className="mt-1 text-ink-soft">
                       Курс ЦБ от {new Date(item.currencySnapshot.rateDate).toLocaleDateString("ru-RU")} · снимок сохранён
                     </p>
+                    <details className="mt-2">
+                      <summary className="cursor-pointer text-charge underline">Полный снимок расчёта</summary>
+                      <pre className="mt-2 max-h-64 overflow-auto whitespace-pre-wrap break-words rounded bg-surface p-2 text-[10px] leading-4 text-ink-soft">
+                        {JSON.stringify({
+                          inputs: item.inputSnapshot,
+                          currencyRates: item.currencySnapshot,
+                          results: item.resultSnapshot,
+                        }, null, 2)}
+                      </pre>
+                    </details>
                   </li>
                 );
               })}
