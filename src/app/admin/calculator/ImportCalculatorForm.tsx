@@ -518,11 +518,11 @@ export function ImportCalculatorForm() {
             </label>
           )}
           <label className={labelClass}>
-            Максимальная 30-минутная мощность электродвигателя, кВт
+            Суммарная максимальная 30-минутная мощность тяговых электродвигателей, кВт
             <input className={inputClass} inputMode="decimal" value={manualP30}
               onChange={(event) => setManualP30(event.target.value)} placeholder="Только подтверждённое значение" />
             <span className="mt-1 block text-xs text-ink-soft">
-              Не заменяй её пиковой мощностью. Для P30 укажи источник из документов на автомобиль.
+              Для нескольких тяговых электродвигателей укажи суммарную P30. Не заменяй её пиковой мощностью; приложи источник из документов на автомобиль.
             </span>
           </label>
           <label className={labelClass}>
