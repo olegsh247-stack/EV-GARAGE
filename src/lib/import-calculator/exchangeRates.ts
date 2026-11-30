@@ -14,11 +14,11 @@ function readTag(block: string, tag: string): string | undefined {
 }
 
 function parseCbrDailyXml(xml: string): { rateDate: string; rates: Record<ImportCurrency, ParsedRate> } {
-  const dateText = /<ValCurs\\b[^>]*\\bDate="(\\d{2})\\.(\\d{2})\\.(\\d{4})"/.exec(xml);
+  const dateText = /<ValCurs\b[^>]*\bDate="(\d{2})\.(\d{2})\.(\d{4})"/.exec(xml);
   if (!dateText) throw new Error("CBR response does not contain a valid rate date");
   const [, day, month, year] = dateText;
   const rateDate = `${year}-${month}-${day}`;
-  const blocks = [...xml.matchAll(/<Valute\\b[^>]*>([\\s\\S]*?)<\\/Valute>/g)];
+  const blocks = [...xml.matchAll(/<Valute\b[^>]*>([\s\S]*?)<\/Valute>/g)];
   const rates = {} as Record<ImportCurrency, ParsedRate>;
 
   for (const currency of ["CNY", "USD", "EUR"] as const) {
