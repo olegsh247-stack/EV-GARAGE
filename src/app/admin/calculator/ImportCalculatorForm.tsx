@@ -59,6 +59,7 @@ export function ImportCalculatorForm() {
   const [models, setModels] = useState<VehicleReferenceModel[]>([]);
   const [trims, setTrims] = useState<VehicleReferenceTrim[]>([]);
   const [manualPowertrain, setManualPowertrain] = useState<ReferencePowertrain | "">("");
+  const [erevSerialConfirmed, setErevSerialConfirmed] = useState(false);
   const [year, setYear] = useState(String(new Date().getFullYear()));
   const [month, setMonth] = useState("");
   const [manufactureDay, setManufactureDay] = useState("");
@@ -170,6 +171,7 @@ export function ImportCalculatorForm() {
           engineDisplacementCc: engineDisplacementCc ? Number(engineDisplacementCc) : null,
           p30PowerKw: p30Valid ? p30Value : null,
           p30Source: sourceName,
+          erevSerialConfirmed,
           declarationDate: customsDeclarationDate,
         });
       }
@@ -196,6 +198,7 @@ export function ImportCalculatorForm() {
           powertrain,
           p30PowerKw: p30Valid ? p30Value : null,
           p30Source: sourceName.trim() || null,
+          erevSerialConfirmed,
           engineDisplacementCc: engineDisplacementCc ? Number(engineDisplacementCc) : null,
           icePowerKw: icePowerKw ? Number(icePowerKw) : null,
           motorPeakPowerKw: motorPowerKw ? Number(motorPowerKw) : null,
@@ -405,6 +408,7 @@ export function ImportCalculatorForm() {
           manufactureDay: manufactureDay.trim() ? Number(manufactureDay) : null,
           paymentDate,
           personalUseCriteriaConfirmed,
+          erevSerialConfirmed,
         });
  
   const customsValueRub = customsRates?.requestedDate === customsDeclarationDate && amount.trim() !== ""
@@ -502,6 +506,15 @@ export function ImportCalculatorForm() {
               )}
             </select>
             {!selectedTrim && <span className="mt-1 block text-xs text-ink-soft">Если комплектация не найдена, укажи тип вручную и подтверди его по документам.</span>}
+          </label>
+          {powertrain === "EREV" && (
+            <label className="sm:col-span-2 flex items-start gap-2 text-xs leading-5 text-ink-soft">
+              <input type="checkbox" className="mt-0.5" checked={erevSerialConfirmed}
+                onChange={(event) => setErevSerialConfirmed(event.target.checked)} />
+              Подтверждаю по технической документации: ДВС работает только как генератор и не имеет механической связи с трансмиссией.
+            </label>
+          )}
+          <label className={labelClass}>
           </label>
           <label className={labelClass}>
             Максимальная 30-минутная мощность электродвигателя, кВт
@@ -681,6 +694,9 @@ export function ImportCalculatorForm() {
           ) : (
             <p className="mt-3 rounded-lg bg-amber-50 p-3 text-xs leading-5 text-amber-800">{customsPayment.reason}</p>
           )}
+          <ul className="mt-3 space-y-1 text-[11px] leading-4 text-ink-soft">
+            {customsPayment.legalBasis.map((basis) => <li key={basis}>• {basis}</li>)}
+          </ul>
           <h3 className="mt-6 text-sm font-semibold text-ink">Логистика</h3>
           <p className="mt-2 text-sm text-ink-soft">
             {typeof logisticsRub === "number" ? `${new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 0 }).format(logisticsRub)} ₽` : "Для пересчёта логистики сначала получи актуальные курсы ЦБ."}
