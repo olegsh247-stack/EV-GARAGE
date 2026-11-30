@@ -60,6 +60,17 @@ export async function GET(request: NextRequest) {
       });
     }
 
+    if (type === "customs-rates") {
+      const requestedDate = params.get("date");
+      if (!requestedDate || !/^\\d{4}-\\d{2}-\\d{2}$/.test(requestedDate)) {
+        return NextResponse.json({ error: "A valid date is required" }, { status: 400 });
+      }
+      const rates = await getImportCurrencyRates(requestedDate);
+      return NextResponse.json(rates, {
+        headers: { "Cache-Control": "no-store, max-age=0" },
+      });
+    }
+
     return NextResponse.json({ error: "unsupported lookup type" }, { status: 400 });
   } catch (error) {
     return jsonError(error, "import-calculator-reference");
