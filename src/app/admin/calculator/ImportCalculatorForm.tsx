@@ -41,10 +41,6 @@ export function ImportCalculatorForm() {
   const [brands, setBrands] = useState<VehicleReferenceBrand[]>([]);
   const [models, setModels] = useState<VehicleReferenceModel[]>([]);
   const [trims, setTrims] = useState<VehicleReferenceTrim[]>([]);
-  const selectedTrim = useMemo(() => trims.find((item) =>
-    item.name.toLowerCase() === trimName.trim().toLowerCase() &&
-    (!selectedModel || item.modelId === selectedModel.id),
-  ) ?? null, [trims, trimName, selectedModel]);
   const [manualPowertrain, setManualPowertrain] = useState<ReferencePowertrain | "">("");
   const [year, setYear] = useState(String(new Date().getFullYear()));
   const [month, setMonth] = useState(String(new Date().getMonth() + 1));
@@ -133,6 +129,11 @@ export function ImportCalculatorForm() {
     ) ?? null,
     [models, modelName, selectedBrand],
   );
+
+  const selectedTrim = useMemo(() => trims.find((item) =>
+    item.name.toLowerCase() === trimName.trim().toLowerCase() &&
+    (!selectedModel || item.modelId === selectedModel.id),
+  ) ?? null, [trims, trimName, selectedModel]);
 
   useEffect(() => {
     let active = true;
