@@ -54,7 +54,7 @@ function getAgeBand(
   const paymentMonthIndex = paymentDate.getFullYear() * 12 + paymentDate.getMonth();
   const monthDifference = paymentMonthIndex - manufactureMonthIndex;
 
-  if (manufactureMonth < 1 || manufactureMonth > 12 || !Number.isInteger(manufactureYear)) return "invalid";
+  if (!Number.isInteger(manufactureYear) || !Number.isInteger(manufactureMonth) || manufactureMonth < 1 || manufactureMonth > 12) return "invalid";
   if (monthDifference < 0) return "invalid";
   if (monthDifference < 36) return "up_to_3_years";
   if (monthDifference > 36) return "over_3_years";
