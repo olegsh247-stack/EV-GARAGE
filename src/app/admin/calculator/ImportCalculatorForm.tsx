@@ -332,10 +332,10 @@ export function ImportCalculatorForm() {
     [models, modelName, selectedBrand],
   );
 
-  const selectedTrim = useMemo(() => trims.find((item) =>
+  const selectedTrim = trims.find((item) =>
     item.name.toLowerCase() === trimName.trim().toLowerCase() &&
     (!selectedModel || item.modelId === selectedModel.id),
-  ) ?? null, [trims, trimName, selectedModel]);
+  ) ?? null;
 
   useEffect(() => {
     let active = true;
