@@ -377,7 +377,7 @@ export function calculatePersonalUseRecyclingFee(
 
   return {
     status: "calculated",
-    amountRub: BASE_RATE_RUB * coefficient,
+    amountRub: Math.round(BASE_RATE_RUB * coefficient),
     coefficient,
     ageBand,
     calculationType,
