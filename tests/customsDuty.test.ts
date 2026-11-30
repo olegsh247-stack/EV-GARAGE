@@ -10,6 +10,7 @@ const base = {
   engineDisplacementCc: 1_600,
   p30PowerKw: null,
   p30Source: "",
+  erevSerialConfirmed: false,
   declarationDate: "2026-11-30",
 };
 
@@ -57,6 +58,7 @@ test("BEV aggregate payment includes 15% duty, P30 excise, 22% VAT and customs f
     engineDisplacementCc: null,
     p30PowerKw: 80,
     p30Source: "ЭПТС",
+    erevSerialConfirmed: false,
     customsValueRub: 1_000_000,
   });
   assert.equal(result.status, "calculated");
@@ -76,6 +78,7 @@ test("BEV at or below 67.5 kW has no excise", () => {
     engineDisplacementCc: null,
     p30PowerKw: 67.5,
     p30Source: "ЭПТС",
+    erevSerialConfirmed: false,
   });
   assert.equal(result.status, "calculated");
   if (result.status === "calculated") assert.equal(result.exciseRub, 0);
@@ -88,6 +91,7 @@ test("EREV requires P30 evidence and uses the electric traction power", () => {
     engineDisplacementCc: null,
     p30PowerKw: 90,
     p30Source: "ОТТС",
+    erevSerialConfirmed: true,
   });
   assert.equal(result.status, "calculated");
   if (result.status === "calculated") assert.equal(result.method, "aggregate");
