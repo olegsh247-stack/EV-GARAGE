@@ -1,7 +1,6 @@
 import type { CurrencyRates, ImportCurrency } from "./types";
 
 const CBR_DAILY_URL = "https://www.cbr-xml-daily.ru/daily_json.js";
-const CACHE_SECONDS = 60 * 60 * 6;
 
 type CbrCurrency = {
   Nominal?: number;
@@ -15,7 +14,7 @@ type CbrDailyResponse = {
 
 export async function getImportCurrencyRates(): Promise<CurrencyRates> {
   const response = await fetch(CBR_DAILY_URL, {
-    next: { revalidate: CACHE_SECONDS },
+    cache: "no-store",
     headers: { Accept: "application/json" },
   });
 
