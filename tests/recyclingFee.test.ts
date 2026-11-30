@@ -8,7 +8,7 @@ const base = {
   p30Source: "ЭПТС",
   engineDisplacementCc: 1_600,
   icePowerKw: 110,
-  manufactureYear: 2024,
+  manufactureYear: 2023,
   manufactureMonth: 1,
   manufactureDay: 10,
   paymentDate: "2026-11-30",
