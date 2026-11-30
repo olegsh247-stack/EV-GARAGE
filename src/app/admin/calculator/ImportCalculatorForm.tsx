@@ -291,32 +291,30 @@ export function ImportCalculatorForm() {
   const p30Input = manualP30.trim() || (selectedTrim?.motorPowerP30Kw ? String(selectedTrim.motorPowerP30Kw) : "");
   const p30Value = Number(p30Input.replace(",", "."));
   const p30Valid = p30Input !== "" && Number.isFinite(p30Value) && p30Value > 0;
-  const customsAge = useMemo(() => classifyCustomsAge(
+  const customsAge = classifyCustomsAge(
     Number(year),
     month ? Number(month) : null,
     customsDeclarationDate,
     manufactureDay.trim() ? Number(manufactureDay) : null,
-  ), [year, month, customsDeclarationDate, manufactureDay]);
+  );
 
-  const recyclingFee = useMemo(() => {
-    if (!powertrain) return null;
-    if (!month) {
-      return {
-        status: "blocked" as const,
-        reason: "Для определения возрастной ставки утильсбора нужен месяц изготовления; одного года недостаточно.",
-      };
-    }
-    return calculatePersonalUseRecyclingFee({
-      powertrain,
-      p30PowerKw: p30Valid ? p30Value : null,
-      p30Source: sourceName,
-      manufactureYear: Number(year),
-      manufactureMonth: Number(month),
-      manufactureDay: manufactureDay.trim() ? Number(manufactureDay) : null,
-      paymentDate,
-      personalUseCriteriaConfirmed,
-    });
-  }, [powertrain, p30Valid, p30Value, year, month, manufactureDay, paymentDate, personalUseCriteriaConfirmed, sourceName]);
+  const recyclingFee = !powertrain
+    ? null
+    : !month
+      ? {
+          status: "blocked" as const,
+          reason: "Для определения возрастной ставки утильсбора нужен месяц изготовления; одного года недостаточно.",
+        }
+      : calculatePersonalUseRecyclingFee({
+          powertrain,
+          p30PowerKw: p30Valid ? p30Value : null,
+          p30Source: sourceName,
+          manufactureYear: Number(year),
+          manufactureMonth: Number(month),
+          manufactureDay: manufactureDay.trim() ? Number(manufactureDay) : null,
+          paymentDate,
+          personalUseCriteriaConfirmed,
+        });
 
   return (
     <div className="mt-8 grid gap-6 lg:grid-cols-[minmax(0,1.2fr)_minmax(300px,0.8fr)]">
