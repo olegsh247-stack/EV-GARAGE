@@ -51,7 +51,7 @@ export function ImportCalculatorForm() {
   const [trims, setTrims] = useState<VehicleReferenceTrim[]>([]);
   const [manualPowertrain, setManualPowertrain] = useState<ReferencePowertrain | "">("");
   const [year, setYear] = useState(String(new Date().getFullYear()));
-  const [month, setMonth] = useState(String(new Date().getMonth() + 1));
+  const [month, setMonth] = useState("");
   const [manufactureDay, setManufactureDay] = useState("");
   const [customsDeclarationDate, setCustomsDeclarationDate] = useState(() => localDateInputValue());
   const [paymentDate, setPaymentDate] = useState(() => localDateInputValue());
@@ -175,7 +175,7 @@ export function ImportCalculatorForm() {
           model: modelName,
           trim: trimName,
           productionYear: Number(year),
-          productionMonth: Number(month),
+          productionMonth: month ? Number(month) : null,
           powertrain,
           p30Kw: p30Valid ? p30Value : null,
           engineDisplacementCc: engineDisplacementCc || null,
@@ -209,7 +209,7 @@ export function ImportCalculatorForm() {
   const p30Valid = p30Input !== "" && Number.isFinite(p30Value) && p30Value > 0;
   const customsAge = useMemo(() => classifyCustomsAge(
     Number(year),
-    Number(month),
+    month ? Number(month) : null,
     customsDeclarationDate,
     manufactureDay.trim() ? Number(manufactureDay) : null,
   ), [year, month, customsDeclarationDate, manufactureDay]);
@@ -272,8 +272,10 @@ export function ImportCalculatorForm() {
           <label className={labelClass}>
             Месяц выпуска
             <select className={inputClass} value={month} onChange={(event) => setMonth(event.target.value)}>
+              <option value="">Неизвестен</option>
               {months.map((name, index) => <option key={name} value={index + 1}>{name}</option>)}
             </select>
+            <span className="mt-1 block text-xs text-ink-soft">Если известен только год, оставь «Неизвестен»: для таможенной классификации применяется 1 июля.</span>
           </label>
           <label className={labelClass}>
             День изготовления (если известен)
@@ -415,7 +417,7 @@ export function ImportCalculatorForm() {
           {customsAge.status === "calculated" ? (
             <div className="mt-3 rounded-xl border border-line bg-surface p-4">
               <p className="text-sm font-semibold text-ink">{customsAge.label}</p>
-              <p className="mt-1 text-xs text-ink-soft">Таможенная дата выпуска для расчёта: {customsAge.manufactureDate}. Если точный день неизвестен, применяется 15-е число месяца по Решению Коллегии ЕЭК № 74.</p>
+              <p className="mt-1 text-xs text-ink-soft">Таможенная дата выпуска для расчёта: {customsAge.manufactureDate}. {customsAge.dateBasis === "year_july_1" ? "Указан только год — применяется 1 июля." : customsAge.dateBasis === "month_15th" ? "День неизвестен — применяется 15-е число месяца." : "Использован документально подтверждённый день."} Правило Решения Коллегии ЕЭК № 74.</p>
             </div>
           ) : (
             <p className="mt-3 rounded-lg bg-amber-50 p-3 text-xs leading-5 text-amber-800">{customsAge.reason}</p>
