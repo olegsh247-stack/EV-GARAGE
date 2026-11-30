@@ -104,6 +104,16 @@ export async function POST(request: NextRequest) {
     if (body.p30Kw !== null && body.p30Kw !== undefined && body.p30Kw !== "" && p30Kw === null) {
       return NextResponse.json({ error: "invalid p30Kw" }, { status: 400 });
     }
+    if (engineDisplacementCc !== null && !Number.isInteger(engineDisplacementCc)) {
+      return NextResponse.json({ error: "engineDisplacementCc must be an integer" }, { status: 400 });
+    }
+    if (sourceUrl) {
+      try {
+        new URL(sourceUrl);
+      } catch {
+        return NextResponse.json({ error: "invalid sourceUrl" }, { status: 400 });
+      }
+    }
 
     const result = await withTransaction(async (client) => {
       const brandResult = await client.query<{ id: string }>(
