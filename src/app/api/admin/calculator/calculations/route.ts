@@ -69,10 +69,10 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const currencySnapshot = body.currencySnapshot as JsonObject;
-    const rateSnapshots = isJsonObject(currencySnapshot.current) && isJsonObject(currencySnapshot.customs)
-      ? [currencySnapshot.current, currencySnapshot.customs]
-      : [currencySnapshot];
+    const currencySnapshotObject = body.currencySnapshot as JsonObject;
+    const rateSnapshots = isJsonObject(currencySnapshotObject.current) && isJsonObject(currencySnapshotObject.customs)
+      ? [currencySnapshotObject.current, currencySnapshotObject.customs]
+      : [currencySnapshotObject];
     const validRateSnapshots = rateSnapshots.every((snapshot) => {
       if (!isJsonObject(snapshot) || !isJsonObject(snapshot.rates)) return false;
       if (
