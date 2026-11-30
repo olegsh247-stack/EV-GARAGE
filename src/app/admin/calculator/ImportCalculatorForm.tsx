@@ -681,7 +681,7 @@ export function ImportCalculatorForm() {
         <div className="mt-6 border-t border-line pt-5">
           <h3 className="text-sm font-semibold text-ink">Возрастная категория для таможни</h3>
           <label className={`${labelClass} mt-3`}>
-            Предполагаемая дата таможенного оформления
+            Предполагаемая дата регистрации таможенной декларации
             <input className={inputClass} type="date" value={customsDeclarationDate}
               onChange={(event) => setCustomsDeclarationDate(event.target.value)} />
           </label>
