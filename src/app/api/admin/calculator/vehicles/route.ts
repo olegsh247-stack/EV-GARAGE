@@ -55,7 +55,9 @@ export async function GET(request: NextRequest) {
 
     if (type === "rates") {
       const rates = await getImportCurrencyRates();
-      return NextResponse.json(rates);
+      return NextResponse.json(rates, {
+        headers: { "Cache-Control": "no-store, max-age=0" },
+      });
     }
 
     return NextResponse.json({ error: "unsupported lookup type" }, { status: 400 });
