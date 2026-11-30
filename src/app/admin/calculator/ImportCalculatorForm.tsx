@@ -41,7 +41,10 @@ export function ImportCalculatorForm() {
   const [brands, setBrands] = useState<VehicleReferenceBrand[]>([]);
   const [models, setModels] = useState<VehicleReferenceModel[]>([]);
   const [trims, setTrims] = useState<VehicleReferenceTrim[]>([]);
-  const selectedTrim = useMemo(() => trims.find((item) =>\n    item.name.toLowerCase() === trimName.trim().toLowerCase() &&\n    (!selectedModel || item.modelId === selectedModel.id),\n  ) ?? null, [trims, trimName, selectedModel]);
+  const selectedTrim = useMemo(() => trims.find((item) =>
+    item.name.toLowerCase() === trimName.trim().toLowerCase() &&
+    (!selectedModel || item.modelId === selectedModel.id),
+  ) ?? null, [trims, trimName, selectedModel]);
   const [manualPowertrain, setManualPowertrain] = useState<ReferencePowertrain | "">("");
   const [year, setYear] = useState(String(new Date().getFullYear()));
   const [month, setMonth] = useState(String(new Date().getMonth() + 1));
@@ -185,14 +188,15 @@ export function ImportCalculatorForm() {
   }, [amount, currency, rates]);
 
   const powertrain = selectedTrim?.powertrainType ?? (manualPowertrain || null);
-  const p30Value = Number(manualP30.replace(",", "."));
-  const p30Valid = manualP30.trim() !== "" && Number.isFinite(p30Value) && p30Value > 0;
+  const p30Input = manualP30.trim() || (selectedTrim?.motorPowerP30Kw ? String(selectedTrim.motorPowerP30Kw) : "");
+  const p30Value = Number(p30Input.replace(",", "."));
+  const p30Valid = p30Input !== "" && Number.isFinite(p30Value) && p30Value > 0;
   const recyclingFee = useMemo(() => {
     if (!powertrain) return null;
     return calculatePersonalUseRecyclingFee({
       powertrain,
       p30PowerKw: p30Valid ? p30Value : null,
-      sourceName,
+      p30Source: sourceName,
       manufactureYear: Number(year),
       manufactureMonth: Number(month),
       manufactureDay: manufactureDay.trim() ? Number(manufactureDay) : null,
