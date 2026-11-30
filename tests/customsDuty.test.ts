@@ -135,3 +135,50 @@ test("BEV is blocked for years without a published excise schedule", () => {
   });
   assert.equal(result.status, "blocked");
 });
+
+test("EREV is blocked unless serial architecture is confirmed", () => {
+  const result = calculatePersonalImportCustoms({
+    ...base,
+    powertrain: "EREV",
+    engineDisplacementCc: null,
+    p30PowerKw: 90,
+    p30Source: "ОТТС",
+    erevSerialConfirmed: false,
+  });
+  assert.equal(result.status, "blocked");
+});
+
+test("2027 excise uses the legislated 2027 rate", () => {
+  const result = calculatePersonalImportCustoms({
+    ...base,
+    powertrain: "BEV",
+    engineDisplacementCc: null,
+    p30PowerKw: 80,
+    p30Source: "ЭПТС",
+    declarationDate: "2027-01-01",
+  });
+  assert.equal(result.status, "calculated");
+  if (result.status === "calculated") assert.equal(result.exciseRub, 7_147);
+});
+
+test("2028 excise uses the legislated 2028 rate", () => {
+  const result = calculatePersonalImportCustoms({
+    ...base,
+    powertrain: "BEV",
+    engineDisplacementCc: null,
+    p30PowerKw: 80,
+    p30Source: "ЭПТС",
+    declarationDate: "2028-01-01",
+  });
+  assert.equal(result.status, "calculated");
+  if (result.status === "calculated") assert.equal(result.exciseRub, 7_467);
+});
+
+test("customs payment is blocked for dates before the loaded 2026 schedules", () => {
+  const result = calculatePersonalImportCustoms({
+    ...base,
+    declarationDate: "2025-12-31",
+  });
+  assert.equal(result.status, "blocked");
+});
+
