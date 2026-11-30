@@ -95,6 +95,27 @@ export function ImportCalculatorForm() {
   const [calculationMessage, setCalculationMessage] = useState("");
   const [calculationError, setCalculationError] = useState("");
 
+  function resetVehicleInputs() {
+    setManualPowertrain("");
+    setYear(String(new Date().getFullYear()));
+    setMonth("");
+    setManufactureDay("");
+    setManualP30("");
+    setEngineDisplacementCc("");
+    setIcePowerKw("");
+    setMotorPowerKw("");
+    setBatteryKwh("");
+    setSourceName("");
+    setSourceUrl("");
+    setErevSerialConfirmed(false);
+    setAmount("");
+    setLogisticsAmount("");
+    setRates(null);
+    setCustomsRates(null);
+    setCalculationMessage("");
+    setCalculationError("");
+  }
+
   useEffect(() => {
     let active = true;
     fetch("/api/admin/calculator/calculations", { cache: "no-store" })
@@ -168,7 +189,7 @@ export function ImportCalculatorForm() {
           ageCategory: customsAge.category,
           customsValueRub,
           eurRubRate: customsRateData.rates.EUR.rubPerUnit,
-          engineDisplacementCc: engineDisplacementCc ? Number(engineDisplacementCc) : null,
+          engineDisplacementCc: engineDisplacementValue,
           p30PowerKw: p30Valid ? p30Value : null,
           p30Source: sourceName,
           erevSerialConfirmed,
@@ -199,7 +220,7 @@ export function ImportCalculatorForm() {
           p30PowerKw: p30Valid ? p30Value : null,
           p30Source: sourceName.trim() || null,
           erevSerialConfirmed,
-          engineDisplacementCc: engineDisplacementCc ? Number(engineDisplacementCc) : null,
+          engineDisplacementCc: engineDisplacementValue,
           icePowerKw: icePowerKw ? Number(icePowerKw) : null,
           motorPeakPowerKw: motorPowerKw ? Number(motorPowerKw) : null,
           batteryKwh: batteryKwh ? Number(batteryKwh) : null,
@@ -383,8 +404,12 @@ export function ImportCalculatorForm() {
     return value * rate;
   }, [amount, currency, rates]);
 
-  const powertrain = selectedTrim?.powertrainType ?? (manualPowertrain || null);
-  const p30Input = manualP30.trim() || (selectedTrim?.motorPowerP30Kw ? String(selectedTrim.motorPowerP30Kw) : "");
+  const verifiedTrim = selectedTrim?.dataStatus === "verified" ? selectedTrim : null;
+  const powertrain = verifiedTrim?.powertrainType ?? (manualPowertrain || null);
+  const p30Input = manualP30.trim() || (verifiedTrim?.motorPowerP30Kw ? String(verifiedTrim.motorPowerP30Kw) : "");
+  const engineDisplacementValue = engineDisplacementCc.trim()
+    ? Number(engineDisplacementCc)
+    : verifiedTrim?.engineDisplacementCc ?? null;
   const p30Value = Number(p30Input.replace(",", "."));
   const p30Valid = p30Input !== "" && Number.isFinite(p30Value) && p30Value > 0;
   const customsAge = classifyCustomsAge(
@@ -456,7 +481,7 @@ export function ImportCalculatorForm() {
           <label className={labelClass}>
             Марка
             <input className={inputClass} list="calculator-brands" value={brandName}
-              onChange={(event) => { setBrandName(event.target.value); setModelName(""); setTrimName(""); setErevSerialConfirmed(false); }}
+              onChange={(event) => { setBrandName(event.target.value); setModelName(""); setTrimName(""); resetVehicleInputs(); }}
               placeholder="Например, Zeekr" />
             <datalist id="calculator-brands">
               {brands.map((item) => <option key={item.id} value={item.name} />)}
@@ -465,7 +490,7 @@ export function ImportCalculatorForm() {
           <label className={labelClass}>
             Модель
             <input className={inputClass} list="calculator-models" value={modelName}
-              onChange={(event) => { setModelName(event.target.value); setTrimName(""); setErevSerialConfirmed(false); }}
+              onChange={(event) => { setModelName(event.target.value); setTrimName(""); resetVehicleInputs(); }}
               placeholder="Например, 001" />
             <datalist id="calculator-models">
               {models.map((item) => <option key={item.id} value={item.name} />)}
@@ -474,7 +499,7 @@ export function ImportCalculatorForm() {
           <label className={`${labelClass} sm:col-span-2`}>
             Комплектация
             <input className={inputClass} list="calculator-trims" value={trimName}
-              onChange={(event) => { setTrimName(event.target.value); setErevSerialConfirmed(false); }}
+              onChange={(event) => { setTrimName(event.target.value); resetVehicleInputs(); }}
               placeholder="Выбери вариант или введи вручную" />
             <datalist id="calculator-trims">
               {trims.map((item) => <option key={item.id} value={item.name} />)}
@@ -501,14 +526,14 @@ export function ImportCalculatorForm() {
           <label className={labelClass}>
             Тип силовой установки
             <select className={inputClass} value={powertrain ?? ""}
-              disabled={Boolean(selectedTrim)}
+              disabled={Boolean(verifiedTrim)}
               onChange={(event) => { setManualPowertrain(event.target.value as ReferencePowertrain | ""); setErevSerialConfirmed(false); }}>
               <option value="">Выбери тип</option>
               {(Object.keys(powertrainLabels) as ReferencePowertrain[]).map((type) =>
                 <option key={type} value={type}>{powertrainLabels[type]}</option>
               )}
             </select>
-            {!selectedTrim && <span className="mt-1 block text-xs text-ink-soft">Если комплектация не найдена, укажи тип вручную и подтверди его по документам.</span>}
+            {!verifiedTrim && <span className="mt-1 block text-xs text-ink-soft">Если комплектация не прошла проверку, укажи тип вручную и подтверди его по документам.</span>}
           </label>
           {powertrain === "EREV" && (
             <label className="sm:col-span-2 flex items-start gap-2 text-xs leading-5 text-ink-soft">
