@@ -546,6 +546,9 @@ export function ImportCalculatorForm() {
               )}
             </select>
             {!verifiedTrim && <span className="mt-1 block text-xs text-ink-soft">Если комплектация не прошла проверку, укажи тип вручную и подтверди его по документам.</span>}
+            <span className="mt-1 block text-xs leading-5 text-ink-soft">
+              Для утильсбора EREV — последовательная схема: ДВС только генератор, без механической связи с колёсами. HEV/PHEV — остальные типы гибридов; для них мощность считается как ДВС + P30. Ориентируйся на ОТТС/ЭПТС, а не на рекламное название модели.
+            </span>
           </label>
           {powertrain === "EREV" && (
             <label className="sm:col-span-2 flex items-start gap-2 text-xs leading-5 text-ink-soft">
