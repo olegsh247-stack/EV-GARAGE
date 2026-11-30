@@ -33,6 +33,7 @@ type CustomsPaymentInput = {
   engineDisplacementCc: number | null;
   p30PowerKw: number | null;
   p30Source: string;
+  erevSerialConfirmed: boolean;
   declarationDate: string;
 };
 
@@ -177,6 +178,12 @@ export function calculatePersonalImportCustoms(
   }
 
   if (input.powertrain === "BEV" || input.powertrain === "EREV") {
+    if (input.powertrain === "EREV" && !input.erevSerialConfirmed) {
+      return {
+        status: "blocked",
+        reason: "Для EREV нужно подтвердить по техдокументации, что ДВС работает только как генератор и не имеет механической связи с трансмиссией.",
+      };
+    }
     if (!Number.isFinite(input.p30PowerKw) || (input.p30PowerKw ?? 0) <= 0) {
       return {
         status: "blocked",
