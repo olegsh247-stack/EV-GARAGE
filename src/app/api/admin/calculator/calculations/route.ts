@@ -69,17 +69,25 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const currencyRates = (body.currencySnapshot as JsonObject).rates;
-    const rateDate = (body.currencySnapshot as JsonObject).rateDate;
-    const fetchedAt = (body.currencySnapshot as JsonObject).fetchedAt;
-    if (
-      !isJsonObject(currencyRates) ||
-      typeof rateDate !== "string" ||
-      !/^\d{4}-\d{2}-\d{2}$/.test(rateDate) ||
-      typeof fetchedAt !== "string" ||
-      Number.isNaN(Date.parse(fetchedAt))
-    ) {
-      return NextResponse.json({ error: "currencySnapshot must contain CBR rates, rateDate and fetchedAt" }, { status: 400 });
+    const currencySnapshot = body.currencySnapshot as JsonObject;
+    const rateSnapshots = isJsonObject(currencySnapshot.current) && isJsonObject(currencySnapshot.customs)
+      ? [currencySnapshot.current, currencySnapshot.customs]
+      : [currencySnapshot];
+    const validRateSnapshots = rateSnapshots.every((snapshot) => {
+      if (!isJsonObject(snapshot) || !isJsonObject(snapshot.rates)) return false;
+      if (
+        typeof snapshot.rateDate !== "string" ||
+        !/^\d{4}-\d{2}-\d{2}$/.test(snapshot.rateDate) ||
+        typeof snapshot.fetchedAt !== "string" ||
+        Number.isNaN(Date.parse(snapshot.fetchedAt))
+      ) return false;
+      return ["CNY", "USD", "EUR"].every((code) => {
+        const rate = snapshot.rates[code];
+        return isJsonObject(rate) && Number.isFinite(rate.rubPerUnit) && Number(rate.rubPerUnit) > 0;
+      });
+    });
+    if (!validRateSnapshots) {
+      return NextResponse.json({ error: "currencySnapshot must contain valid CBR rate snapshots" }, { status: 400 });
     }
 
     const saved = await query<{ id: string; created_at: Date }>(
