@@ -74,7 +74,9 @@ export async function POST(request: NextRequest) {
       ? [currencySnapshotObject.current, currencySnapshotObject.customs]
       : [currencySnapshotObject];
     const validRateSnapshots = rateSnapshots.every((snapshot) => {
-      if (!isJsonObject(snapshot) || !isJsonObject(snapshot.rates)) return false;
+      if (!isJsonObject(snapshot)) return false;
+      const rates = snapshot.rates;
+      if (!isJsonObject(rates)) return false;
       if (
         typeof snapshot.rateDate !== "string" ||
         !/^\d{4}-\d{2}-\d{2}$/.test(snapshot.rateDate) ||
@@ -82,7 +84,7 @@ export async function POST(request: NextRequest) {
         Number.isNaN(Date.parse(snapshot.fetchedAt))
       ) return false;
       return ["CNY", "USD", "EUR"].every((code) => {
-        const rate = snapshot.rates[code];
+        const rate = rates[code];
         return isJsonObject(rate) && Number.isFinite(rate.rubPerUnit) && Number(rate.rubPerUnit) > 0;
       });
     });
