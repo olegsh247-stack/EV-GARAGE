@@ -211,7 +211,8 @@ export function ImportCalculatorForm() {
     Number(year),
     Number(month),
     customsDeclarationDate,
-  ), [year, month, customsDeclarationDate]);
+    manufactureDay.trim() ? Number(manufactureDay) : null,
+  ), [year, month, customsDeclarationDate, manufactureDay]);
 
   const recyclingFee = useMemo(() => {
     if (!powertrain) return null;
@@ -414,7 +415,7 @@ export function ImportCalculatorForm() {
           {customsAge.status === "calculated" ? (
             <div className="mt-3 rounded-xl border border-line bg-surface p-4">
               <p className="text-sm font-semibold text-ink">{customsAge.label}</p>
-              <p className="mt-1 text-xs text-ink-soft">Для месяца выпуска {String(month).padStart(2, "0")}.{year} таможенный момент выпуска принят как {customsAge.manufactureDate} по Решению Коллегии ЕЭК № 74.</p>
+              <p className="mt-1 text-xs text-ink-soft">Таможенная дата выпуска для расчёта: {customsAge.manufactureDate}. Если точный день неизвестен, применяется 15-е число месяца по Решению Коллегии ЕЭК № 74.</p>
             </div>
           ) : (
             <p className="mt-3 rounded-lg bg-amber-50 p-3 text-xs leading-5 text-amber-800">{customsAge.reason}</p>
