@@ -40,7 +40,7 @@ export function ImportCalculatorForm() {
   const [brands, setBrands] = useState<VehicleReferenceBrand[]>([]);
   const [models, setModels] = useState<VehicleReferenceModel[]>([]);
   const [trims, setTrims] = useState<VehicleReferenceTrim[]>([]);
-  const [selectedTrim, setSelectedTrim] = useState<VehicleReferenceTrim | null>(null);
+  const [selectedTrim, setSelectedTrim] = useState<VehicleReferenceTrim | null>(null);\n  const [manualPowertrain, setManualPowertrain] = useState<ReferencePowertrain | "">("");
   const [year, setYear] = useState(String(new Date().getFullYear()));
   const [month, setMonth] = useState(String(new Date().getMonth() + 1));
   const [amount, setAmount] = useState("");
@@ -151,7 +151,7 @@ export function ImportCalculatorForm() {
     return value * rate;
   }, [amount, currency, rates]);
 
-  const powertrain = selectedTrim?.powertrainType ?? null;
+  const powertrain = selectedTrim?.powertrainType ?? (manualPowertrain || null);
   const p30Value = Number(manualP30.replace(",", "."));
   const p30Valid = manualP30.trim() !== "" && Number.isFinite(p30Value) && p30Value > 0;
 
@@ -204,11 +204,15 @@ export function ImportCalculatorForm() {
           </label>
           <label className={labelClass}>
             Тип силовой установки
-            <select className={inputClass} value={powertrain ?? ""} disabled={Boolean(selectedTrim)}
-              onChange={() => undefined}>
-              {powertrain ? <option value={powertrain}>{powertrainLabels[powertrain]}</option> : <option value="">Не определён по справочнику</option>}
+            <select className={inputClass} value={powertrain ?? ""}
+              disabled={Boolean(selectedTrim)}
+              onChange={(event) => setManualPowertrain(event.target.value as ReferencePowertrain | "")}>
+              <option value="">Выбери тип</option>
+              {(Object.keys(powertrainLabels) as ReferencePowertrain[]).map((type) =>
+                <option key={type} value={type}>{powertrainLabels[type]}</option>
+              )}
             </select>
-            {!selectedTrim && <span className="mt-1 block text-xs text-ink-soft">Для расчёта потребуется подтверждение типа двигателя.</span>}
+            {!selectedTrim && <span className="mt-1 block text-xs text-ink-soft">Если комплектация не найдена, укажи тип вручную и подтверди его по документам.</span>}
           </label>
           <label className={labelClass}>
             Максимальная 30-минутная мощность электродвигателя, кВт
