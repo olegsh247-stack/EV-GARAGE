@@ -96,6 +96,9 @@ export function ImportCalculatorForm() {
   async function refreshRatesAndCalculate() {
     setLoadingRates(true);
     setRateError("");
+    setSaveError("");
+    setSaveMessage("");
+    let freshRatesReceived = false;
     try {
       const response = await fetch("/api/admin/calculator/vehicles?type=rates", {
         cache: "no-store",
@@ -103,10 +106,68 @@ export function ImportCalculatorForm() {
       });
       if (!response.ok) throw new Error("Не удалось получить актуальный курс ЦБ. Повтори попытку.");
       const data = (await response.json()) as CurrencyRates;
+      freshRatesReceived = true;
       setRates(data);
+
+      const enteredAmount = Number(amount.replace(",", "."));
+      const vehiclePriceRub = Number.isFinite(enteredAmount) && enteredAmount > 0
+        ? enteredAmount * data.rates[currency].rubPerUnit
+        : null;
+      const inputSnapshot = {
+        vehicle: {
+          brand: brandName.trim(),
+          model: modelName.trim(),
+          trim: trimName.trim(),
+          productionYear: Number(year),
+          productionMonth: month ? Number(month) : null,
+          productionDay: manufactureDay.trim() ? Number(manufactureDay) : null,
+          powertrain,
+          p30PowerKw: p30Valid ? p30Value : null,
+          p30Source: sourceName.trim() || null,
+          engineDisplacementCc: engineDisplacementCc ? Number(engineDisplacementCc) : null,
+          icePowerKw: icePowerKw ? Number(icePowerKw) : null,
+          motorPeakPowerKw: motorPowerKw ? Number(motorPowerKw) : null,
+          batteryKwh: batteryKwh ? Number(batteryKwh) : null,
+        },
+        purchase: {
+          amount: Number.isFinite(enteredAmount) && enteredAmount > 0 ? enteredAmount : null,
+          currency,
+        },
+        dates: { customsDeclarationDate, recyclingFeePaymentDate: paymentDate },
+        personalUseCriteriaConfirmed,
+      };
+      const resultSnapshot = { vehiclePriceRub, customsAge, recyclingFee };
+      const savedResponse = await fetch("/api/admin/calculator/calculations", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          inputSnapshot,
+          currencySnapshot: data,
+          resultSnapshot,
+        }),
+      });
+      const savedData = await savedResponse.json().catch(() => ({}));
+      if (!savedResponse.ok) {
+        throw new Error(savedData.error ?? "Курс получен, но сохранить расчёт не удалось.");
+      }
+
+      const savedCalculation = {
+        id: String(savedData.calculation.id),
+        inputSnapshot,
+        currencySnapshot: data,
+        resultSnapshot,
+        createdAt: savedData.calculation.createdAt,
+      };
+      setCalculationHistory((current) => [savedCalculation, ...current].slice(0, 20));
+      setSaveMessage(`Расчёт №${savedCalculation.id} сохранён вместе с курсами ЦБ.`);
     } catch (error) {
-      setRates(null);
-      setRateError(error instanceof Error ? error.message : "Ошибка загрузки курсов");
+      const message = error instanceof Error ? error.message : "Не удалось выполнить расчёт";
+      if (freshRatesReceived) {
+        setSaveError(message);
+      } else {
+        setRates(null);
+        setRateError(message);
+      }
     } finally {
       setLoadingRates(false);
     }
