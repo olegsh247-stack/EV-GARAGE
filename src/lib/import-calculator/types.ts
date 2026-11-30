@@ -58,5 +58,7 @@ export type CurrencyRates = {
   rateDate: string;
   fetchedAt: string;
   source: string;
+  requestedDate: string | null;
+  isEstimate: boolean;
   rates: Record<ImportCurrency, CurrencyRate>;
 };
