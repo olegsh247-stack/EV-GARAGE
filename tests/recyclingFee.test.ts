@@ -230,3 +230,69 @@ test("missing manufacture day is ambiguous in the payment month", () => {
   assert.equal(result.status, "blocked");
   if (result.status === "blocked") assert.match(result.reason, /дата изготовления/i);
 });
+
+test("HEV at the 160 hp combined-power limit receives the reduced fee", () => {
+  const result = calculatePersonalUseRecyclingFee({
+    ...base,
+    powertrain: "HEV",
+    engineDisplacementCc: 3_000,
+    icePowerKw: 90,
+    p30PowerKw: 27.68,
+    manufactureYear: 2026,
+    manufactureMonth: 1,
+    manufactureDay: 10,
+  });
+  assert.equal(result.status, "calculated");
+  if (result.status === "calculated") {
+    assert.equal(result.calculatedPowerKw, 117.68);
+    assert.equal(result.calculationType, "personal_reduced");
+    assert.equal(result.amountRub, 3_400);
+  }
+});
+
+test("HEV one hundredth of a kW above the limit uses the standard table", () => {
+  const result = calculatePersonalUseRecyclingFee({
+    ...base,
+    powertrain: "HEV",
+    engineDisplacementCc: 3_000,
+    icePowerKw: 90,
+    p30PowerKw: 27.69,
+    manufactureYear: 2026,
+    manufactureMonth: 1,
+    manufactureDay: 10,
+  });
+  assert.equal(result.status, "calculated");
+  if (result.status === "calculated") {
+    assert.equal(result.calculatedPowerKw, 117.69);
+    assert.equal(result.calculationType, "standard");
+  }
+});
+
+test("ICE at 3,000 cc qualifies for the displacement limit", () => {
+  const result = calculatePersonalUseRecyclingFee({
+    ...base,
+    engineDisplacementCc: 3_000,
+    icePowerKw: 117.68,
+    manufactureYear: 2026,
+    manufactureMonth: 1,
+    manufactureDay: 10,
+  });
+  assert.equal(result.status, "calculated");
+  if (result.status === "calculated") assert.equal(result.amountRub, 3_400);
+});
+
+test("ICE at 3,001 cc does not qualify for the reduced fee", () => {
+  const result = calculatePersonalUseRecyclingFee({
+    ...base,
+    engineDisplacementCc: 3_001,
+    icePowerKw: 117.68,
+    manufactureYear: 2026,
+    manufactureMonth: 1,
+    manufactureDay: 10,
+  });
+  assert.equal(result.status, "calculated");
+  if (result.status === "calculated") {
+    assert.equal(result.calculationType, "standard");
+    assert.equal(result.amountRub, 2_584_000);
+  }
+});
