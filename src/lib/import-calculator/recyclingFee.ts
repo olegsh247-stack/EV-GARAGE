@@ -5,6 +5,7 @@ export type VehicleAgeBand = "up_to_3_years" | "over_3_years";
 export type RecyclingFeeInput = {
   powertrain: ReferencePowertrain;
   p30PowerKw: number | null;
+  p30Source: string;
   manufactureYear: number;
   manufactureMonth: number;
   manufactureDay?: number | null;
@@ -91,6 +92,13 @@ export function calculatePersonalUseRecyclingFee(
       status: "blocked",
       reason:
         "Не подтверждено выполнение всех условий применения коэффициента для личного пользования по примечанию 7 к Перечню Постановления № 1291.",
+    };
+  }
+
+  if (!input.p30Source.trim()) {
+    return {
+      status: "blocked",
+      reason: "Укажи документальный источник 30-минутной мощности (ОТТС, СБКТС, ЭПТС или иной допустимый документ).",
     };
   }
 
