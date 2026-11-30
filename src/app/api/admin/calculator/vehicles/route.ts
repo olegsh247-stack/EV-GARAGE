@@ -62,7 +62,7 @@ export async function GET(request: NextRequest) {
 
     if (type === "customs-rates") {
       const requestedDate = params.get("date");
-      if (!requestedDate || !/^\\d{4}-\\d{2}-\\d{2}$/.test(requestedDate)) {
+      if (!requestedDate || !/^\d{4}-\d{2}-\d{2}$/.test(requestedDate)) {
         return NextResponse.json({ error: "A valid date is required" }, { status: 400 });
       }
       const rates = await getImportCurrencyRates(requestedDate);
