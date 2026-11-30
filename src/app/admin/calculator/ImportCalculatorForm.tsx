@@ -40,7 +40,8 @@ export function ImportCalculatorForm() {
   const [brands, setBrands] = useState<VehicleReferenceBrand[]>([]);
   const [models, setModels] = useState<VehicleReferenceModel[]>([]);
   const [trims, setTrims] = useState<VehicleReferenceTrim[]>([]);
-  const [selectedTrim, setSelectedTrim] = useState<VehicleReferenceTrim | null>(null);\n  const [manualPowertrain, setManualPowertrain] = useState<ReferencePowertrain | "">("");
+  const [selectedTrim, setSelectedTrim] = useState<VehicleReferenceTrim | null>(null);
+  const [manualPowertrain, setManualPowertrain] = useState<ReferencePowertrain | "">("");
   const [year, setYear] = useState(String(new Date().getFullYear()));
   const [month, setMonth] = useState(String(new Date().getMonth() + 1));
   const [amount, setAmount] = useState("");
