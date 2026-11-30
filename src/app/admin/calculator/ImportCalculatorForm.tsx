@@ -51,10 +51,13 @@ export function ImportCalculatorForm() {
   const [amount, setAmount] = useState("");
   const [currency, setCurrency] = useState<ImportCurrency>("CNY");
   const [manualP30, setManualP30] = useState("");
-  const [p30Source, setP30Source] = useState("");
+  const [sourceName, setP30Source] = useState("");
   const [rates, setRates] = useState<CurrencyRates | null>(null);
   const [rateError, setRateError] = useState("");
   const [loadingRates, setLoadingRates] = useState(true);
+  const [savingReference, setSavingReference] = useState(false);
+  const [saveMessage, setSaveMessage] = useState("");
+  const [saveError, setSaveError] = useState("");
 
   useEffect(() => {
     let active = true;
@@ -150,6 +153,38 @@ export function ImportCalculatorForm() {
     else setManualP30("");
   }, [trims, trimName, selectedModel]);
 
+  async function saveReferenceVehicle() {
+    setSavingReference(true);
+    setSaveMessage("");
+    setSaveError("");
+    try {
+      if (!brandName.trim() || !modelName.trim() || !trimName.trim() || !powertrain || !sourceName.trim()) {
+        throw new Error("Заполни марку, модель, комплектацию, тип силовой установки и источник данных.");
+      }
+      const response = await fetch("/api/admin/calculator/vehicles", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          brand: brandName,
+          model: modelName,
+          trim: trimName,
+          productionYear: Number(year),
+          productionMonth: Number(month),
+          powertrain,
+          p30Kw: p30Valid ? p30Value : null,
+          sourceName,
+        }),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error ?? "Не удалось сохранить комплектацию");
+      setSaveMessage("Комплектация добавлена в справочник со статусом «требует проверки».");
+    } catch (error) {
+      setSaveError(error instanceof Error ? error.message : "Ошибка сохранения");
+    } finally {
+      setSavingReference(false);
+    }
+  }
+
   const priceRub = useMemo(() => {
     const value = Number(amount.replace(",", "."));
     const rate = rates?.rates[currency]?.rubPerUnit;
@@ -165,14 +200,14 @@ export function ImportCalculatorForm() {
     return calculatePersonalUseRecyclingFee({
       powertrain,
       p30PowerKw: p30Valid ? p30Value : null,
-      p30Source,
+      sourceName,
       manufactureYear: Number(year),
       manufactureMonth: Number(month),
       manufactureDay: manufactureDay.trim() ? Number(manufactureDay) : null,
       paymentDate,
       personalUseCriteriaConfirmed,
     });
-  }, [powertrain, p30Valid, p30Value, year, month, manufactureDay, paymentDate, personalUseCriteriaConfirmed, p30Source]);
+  }, [powertrain, p30Valid, p30Value, year, month, manufactureDay, paymentDate, personalUseCriteriaConfirmed, sourceName]);
 
   return (
     <div className="mt-8 grid gap-6 lg:grid-cols-[minmax(0,1.2fr)_minmax(300px,0.8fr)]">
@@ -243,12 +278,12 @@ export function ImportCalculatorForm() {
             <input className={inputClass} inputMode="decimal" value={manualP30}
               onChange={(event) => setManualP30(event.target.value)} placeholder="Только подтверждённое значение" />
             <span className="mt-1 block text-xs text-ink-soft">
-              Не заменяй её пиковой мощностью. Укажи источник из документов на автомобиль.
+              Не заменяй её пиковой мощностью. Для P30 укажи источник из документов на автомобиль.
             </span>
           </label>
           <label className={labelClass}>
-            Источник 30-минутной мощности
-            <input className={inputClass} value={p30Source}
+            Источник данных / документ
+            <input className={inputClass} value={sourceName}
               onChange={(event) => setP30Source(event.target.value)}
               placeholder="Например, ЭПТС, СБКТС или ОТТС" />
           </label>
@@ -267,6 +302,18 @@ export function ImportCalculatorForm() {
             </p>
           </div>
         )}
+
+        <div className="mt-5 border-t border-line pt-5">
+          <button type="button" onClick={saveReferenceVehicle} disabled={savingReference}
+            className="rounded-full bg-ink px-5 py-3 text-sm font-medium text-white transition-colors hover:bg-deep disabled:opacity-50">
+            {savingReference ? "Сохраняю…" : "Сохранить комплектацию в справочник"}
+          </button>
+          {saveMessage && <p className="mt-3 text-sm text-charge">{saveMessage}</p>}
+          {saveError && <p className="mt-3 text-sm text-red-600">{saveError}</p>}
+          <p className="mt-2 text-xs text-ink-soft">
+            Новые и изменённые характеристики сохраняются со статусом «требует проверки». Введённые данные не становятся подтверждёнными автоматически.
+          </p>
+        </div>
       </section>
 
       <section className="rounded-2xl border border-line bg-white p-5 sm:p-7">
