@@ -21,7 +21,7 @@ export function classifyCustomsAge(
     return { status: "blocked", reason: "Укажи корректные год и месяц изготовления автомобиля." };
   }
 
-  const match = /^(\\d{4})-(\\d{2})-(\\d{2})$/.exec(declarationDateInput);
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(declarationDateInput);
   if (!match) {
     return { status: "blocked", reason: "Укажи корректную предполагаемую дату таможенного оформления." };
   }
