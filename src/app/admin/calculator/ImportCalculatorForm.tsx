@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { calculatePersonalUseRecyclingFee } from "@/lib/import-calculator/recyclingFee";
+import { classifyCustomsAge } from "@/lib/import-calculator/customsAge";
 import type {
   CurrencyRates,
   ImportCurrency,
@@ -30,6 +31,13 @@ const powertrainLabels: Record<ReferencePowertrain, string> = {
   ICE: "ДВС",
 };
 
+function localDateInputValue(date = new Date()): string {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
 const inputClass =
   "mt-1 w-full rounded-lg border border-line bg-white px-3 py-2.5 text-sm text-ink outline-none focus:border-charge";
 const labelClass = "block text-xs font-medium text-ink-soft";
@@ -45,7 +53,8 @@ export function ImportCalculatorForm() {
   const [year, setYear] = useState(String(new Date().getFullYear()));
   const [month, setMonth] = useState(String(new Date().getMonth() + 1));
   const [manufactureDay, setManufactureDay] = useState("");
-  const [paymentDate, setPaymentDate] = useState(new Date().toISOString().slice(0, 10));
+  const [customsDeclarationDate, setCustomsDeclarationDate] = useState(() => localDateInputValue());
+  const [paymentDate, setPaymentDate] = useState(() => localDateInputValue());
   const [personalUseCriteriaConfirmed, setPersonalUseCriteriaConfirmed] = useState(false);
   const [amount, setAmount] = useState("");
   const [currency, setCurrency] = useState<ImportCurrency>("CNY");
@@ -58,31 +67,29 @@ export function ImportCalculatorForm() {
   const [sourceUrl, setSourceUrl] = useState("");
   const [rates, setRates] = useState<CurrencyRates | null>(null);
   const [rateError, setRateError] = useState("");
-  const [loadingRates, setLoadingRates] = useState(true);
+  const [loadingRates, setLoadingRates] = useState(false);
   const [savingReference, setSavingReference] = useState(false);
   const [saveMessage, setSaveMessage] = useState("");
   const [saveError, setSaveError] = useState("");
 
-  useEffect(() => {
-    let active = true;
-    fetch("/api/admin/calculator/vehicles?type=rates")
-      .then(async (response) => {
-        if (!response.ok) throw new Error("Не удалось получить курсы валют ЦБ");
-        return (await response.json()) as CurrencyRates;
-      })
-      .then((data) => {
-        if (active) setRates(data);
-      })
-      .catch((error: unknown) => {
-        if (active) setRateError(error instanceof Error ? error.message : "Ошибка загрузки курсов");
-      })
-      .finally(() => {
-        if (active) setLoadingRates(false);
+  async function refreshRatesAndCalculate() {
+    setLoadingRates(true);
+    setRateError("");
+    try {
+      const response = await fetch("/api/admin/calculator/vehicles?type=rates", {
+        cache: "no-store",
+        headers: { Accept: "application/json" },
       });
-    return () => {
-      active = false;
-    };
-  }, []);
+      if (!response.ok) throw new Error("Не удалось получить актуальный курс ЦБ. Повтори попытку.");
+      const data = (await response.json()) as CurrencyRates;
+      setRates(data);
+    } catch (error) {
+      setRates(null);
+      setRateError(error instanceof Error ? error.message : "Ошибка загрузки курсов");
+    } finally {
+      setLoadingRates(false);
+    }
+  }
 
   useEffect(() => {
     let active = true;
@@ -200,6 +207,12 @@ export function ImportCalculatorForm() {
   const p30Input = manualP30.trim() || (selectedTrim?.motorPowerP30Kw ? String(selectedTrim.motorPowerP30Kw) : "");
   const p30Value = Number(p30Input.replace(",", "."));
   const p30Valid = p30Input !== "" && Number.isFinite(p30Value) && p30Value > 0;
+  const customsAge = useMemo(() => classifyCustomsAge(
+    Number(year),
+    Number(month),
+    customsDeclarationDate,
+  ), [year, month, customsDeclarationDate]);
+
   const recyclingFee = useMemo(() => {
     if (!powertrain) return null;
     return calculatePersonalUseRecyclingFee({
@@ -365,10 +378,16 @@ export function ImportCalculatorForm() {
           </select>
         </label>
 
+        <button type="button" onClick={refreshRatesAndCalculate} disabled={loadingRates}
+          className="mt-5 rounded-full bg-charge px-5 py-3 text-sm font-semibold text-white transition-colors hover:opacity-90 disabled:opacity-50">
+          {loadingRates ? "Получаю курс ЦБ…" : "Получить актуальный курс и рассчитать"}
+        </button>
+        <p className="mt-2 text-xs text-ink-soft">Курс запрашивается заново при каждом нажатии. Используется последний опубликованный официальный курс ЦБ РФ, а не биржевая котировка в реальном времени.</p>
+
         <div className="mt-6 rounded-xl bg-surface p-4">
           <p className="text-xs font-medium text-ink-soft">Стоимость в рублях по курсу ЦБ</p>
           {loadingRates ? (
-            <p className="mt-2 text-sm text-ink-soft">Загружаю курс…</p>
+            <p className="mt-2 text-sm text-ink-soft">Запрашиваю актуальный курс…</p>
           ) : rateError ? (
             <p className="mt-2 text-sm text-red-600">{rateError}</p>
           ) : priceRub === null ? (
@@ -380,13 +399,27 @@ export function ImportCalculatorForm() {
           )}
           {rates && (
             <p className="mt-2 text-xs text-ink-soft">
-              1 {currency} = {rates.rates[currency].rubPerUnit.toFixed(4)} ₽ · курс на {new Date(rates.rateDate).toLocaleDateString("ru-RU")}
+              1 {currency} = {rates.rates[currency].rubPerUnit.toFixed(4)} ₽ · действует с {new Date(rates.rateDate).toLocaleDateString("ru-RU")} · получен {new Date(rates.fetchedAt).toLocaleString("ru-RU")}
             </p>
           )}
         </div>
 
         <div className="mt-6 border-t border-line pt-5">
-          <h3 className="text-sm font-semibold text-ink">Утилизационный сбор · РФ · 2026</h3>
+          <h3 className="text-sm font-semibold text-ink">Возрастная категория для таможни</h3>
+          <label className={`${labelClass} mt-3`}>
+            Предполагаемая дата таможенного оформления
+            <input className={inputClass} type="date" value={customsDeclarationDate}
+              onChange={(event) => setCustomsDeclarationDate(event.target.value)} />
+          </label>
+          {customsAge.status === "calculated" ? (
+            <div className="mt-3 rounded-xl border border-line bg-surface p-4">
+              <p className="text-sm font-semibold text-ink">{customsAge.label}</p>
+              <p className="mt-1 text-xs text-ink-soft">Для месяца выпуска {String(month).padStart(2, "0")}.{year} таможенный момент выпуска принят как {customsAge.manufactureDate} по Решению Коллегии ЕЭК № 74.</p>
+            </div>
+          ) : (
+            <p className="mt-3 rounded-lg bg-amber-50 p-3 text-xs leading-5 text-amber-800">{customsAge.reason}</p>
+          )}
+          <h3 className="mt-6 text-sm font-semibold text-ink">Утилизационный сбор · РФ · 2026</h3>
           <label className="mt-3 flex items-start gap-2 text-xs leading-5 text-ink-soft">
             <input type="checkbox" className="mt-0.5" checked={personalUseCriteriaConfirmed}
               onChange={(event) => setPersonalUseCriteriaConfirmed(event.target.checked)} />
@@ -418,7 +451,7 @@ export function ImportCalculatorForm() {
           )}
           <h3 className="mt-6 text-sm font-semibold text-ink">Остальные платежи</h3>
           <p className="mt-2 text-sm text-ink-soft">
-            Пересчёт цены в рубли и расчёт утильсбора для BEV/EREV на 2026 год доступны отдельно. Таможенные пошлины, сбор за таможенные операции и логистика пока не включены.
+            Пересчёт цены в рубли и расчёт утильсбора для BEV/EREV на 2026 год доступны отдельно. Таможенные пошлины, сбор за таможенные операции и логистика пока не включены. Возрастная категория таможни определяется отдельно по предполагаемой дате оформления.
           </p>
           {!selectedTrim && (
             <p className="mt-3 text-xs text-ink-soft">Комплектация не найдена в справочнике — характеристики необходимо подтвердить вручную.</p>
