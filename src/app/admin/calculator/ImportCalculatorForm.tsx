@@ -1,0 +1,294 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import type {
+  CurrencyRates,
+  ImportCurrency,
+  ReferencePowertrain,
+  VehicleReferenceBrand,
+  VehicleReferenceModel,
+  VehicleReferenceTrim,
+} from "@/lib/import-calculator/types";
+
+const months = [
+  "Январь", "Февраль", "Март", "Апрель", "Май", "Июнь",
+  "Июль", "Август", "Сентябрь", "Октябрь", "Ноябрь", "Декабрь",
+];
+
+const currencyLabels: Record<ImportCurrency, string> = {
+  CNY: "Китайский юань (CNY)",
+  USD: "Доллар США (USD)",
+  EUR: "Евро (EUR)",
+};
+
+const powertrainLabels: Record<ReferencePowertrain, string> = {
+  BEV: "Электромобиль (BEV)",
+  EREV: "Последовательный гибрид (EREV)",
+  PHEV: "Подключаемый гибрид (PHEV)",
+  HEV: "Гибрид (HEV)",
+  ICE: "ДВС",
+};
+
+const inputClass =
+  "mt-1 w-full rounded-lg border border-line bg-white px-3 py-2.5 text-sm text-ink outline-none focus:border-charge";
+const labelClass = "block text-xs font-medium text-ink-soft";
+
+export function ImportCalculatorForm() {
+  const [brandName, setBrandName] = useState("");
+  const [modelName, setModelName] = useState("");
+  const [trimName, setTrimName] = useState("");
+  const [brands, setBrands] = useState<VehicleReferenceBrand[]>([]);
+  const [models, setModels] = useState<VehicleReferenceModel[]>([]);
+  const [trims, setTrims] = useState<VehicleReferenceTrim[]>([]);
+  const [selectedTrim, setSelectedTrim] = useState<VehicleReferenceTrim | null>(null);
+  const [year, setYear] = useState(String(new Date().getFullYear()));
+  const [month, setMonth] = useState(String(new Date().getMonth() + 1));
+  const [amount, setAmount] = useState("");
+  const [currency, setCurrency] = useState<ImportCurrency>("CNY");
+  const [manualP30, setManualP30] = useState("");
+  const [rates, setRates] = useState<CurrencyRates | null>(null);
+  const [rateError, setRateError] = useState("");
+  const [loadingRates, setLoadingRates] = useState(true);
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/admin/calculator/vehicles?type=rates")
+      .then(async (response) => {
+        if (!response.ok) throw new Error("Не удалось получить курсы валют ЦБ");
+        return (await response.json()) as CurrencyRates;
+      })
+      .then((data) => {
+        if (active) setRates(data);
+      })
+      .catch((error: unknown) => {
+        if (active) setRateError(error instanceof Error ? error.message : "Ошибка загрузки курсов");
+      })
+      .finally(() => {
+        if (active) setLoadingRates(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    const params = new URLSearchParams({ type: "brands", q: brandName });
+    fetch(`/api/admin/calculator/vehicles?${params}`)
+      .then((response) => response.ok ? response.json() : Promise.reject(new Error("Не удалось загрузить марки")))
+      .then((data: { brands: VehicleReferenceBrand[] }) => {
+        if (active) setBrands(data.brands ?? []);
+      })
+      .catch(() => {
+        if (active) setBrands([]);
+      });
+    return () => {
+      active = false;
+    };
+  }, [brandName]);
+
+  const selectedBrand = useMemo(
+    () => brands.find((item) => item.name.toLowerCase() === brandName.trim().toLowerCase()) ?? null,
+    [brands, brandName],
+  );
+
+  useEffect(() => {
+    let active = true;
+    const params = new URLSearchParams({ type: "models", q: modelName });
+    if (selectedBrand) params.set("brandId", String(selectedBrand.id));
+    fetch(`/api/admin/calculator/vehicles?${params}`)
+      .then((response) => response.ok ? response.json() : Promise.reject(new Error("Не удалось загрузить модели")))
+      .then((data: { models: VehicleReferenceModel[] }) => {
+        if (active) setModels(data.models ?? []);
+      })
+      .catch(() => {
+        if (active) setModels([]);
+      });
+    return () => {
+      active = false;
+    };
+  }, [modelName, selectedBrand]);
+
+  const selectedModel = useMemo(
+    () => models.find((item) =>
+      item.name.toLowerCase() === modelName.trim().toLowerCase() &&
+      (!selectedBrand || item.brandId === selectedBrand.id),
+    ) ?? null,
+    [models, modelName, selectedBrand],
+  );
+
+  useEffect(() => {
+    let active = true;
+    const params = new URLSearchParams({ type: "trims", q: trimName });
+    if (selectedModel) params.set("modelId", String(selectedModel.id));
+    fetch(`/api/admin/calculator/vehicles?${params}`)
+      .then((response) => response.ok ? response.json() : Promise.reject(new Error("Не удалось загрузить комплектации")))
+      .then((data: { trims: VehicleReferenceTrim[] }) => {
+        if (active) setTrims(data.trims ?? []);
+      })
+      .catch(() => {
+        if (active) setTrims([]);
+      });
+    return () => {
+      active = false;
+    };
+  }, [trimName, selectedModel]);
+
+  useEffect(() => {
+    const match = trims.find((item) =>
+      item.name.toLowerCase() === trimName.trim().toLowerCase() &&
+      (!selectedModel || item.modelId === selectedModel.id),
+    );
+    setSelectedTrim(match ?? null);
+    if (match?.motorPowerP30Kw) setManualP30(String(match.motorPowerP30Kw));
+    else setManualP30("");
+  }, [trims, trimName, selectedModel]);
+
+  const priceRub = useMemo(() => {
+    const value = Number(amount.replace(",", "."));
+    const rate = rates?.rates[currency]?.rubPerUnit;
+    if (!Number.isFinite(value) || value <= 0 || !rate) return null;
+    return value * rate;
+  }, [amount, currency, rates]);
+
+  const powertrain = selectedTrim?.powertrainType ?? null;
+  const p30Value = Number(manualP30.replace(",", "."));
+  const p30Valid = manualP30.trim() !== "" && Number.isFinite(p30Value) && p30Value > 0;
+
+  return (
+    <div className="mt-8 grid gap-6 lg:grid-cols-[minmax(0,1.2fr)_minmax(300px,0.8fr)]">
+      <section className="rounded-2xl border border-line bg-white p-5 sm:p-7">
+        <h2 className="font-display text-lg font-semibold text-ink">Автомобиль</h2>
+        <p className="mt-1 text-sm text-ink-soft">
+          Начни вводить название — справочник предложит совпадения. Если записи нет, можно оставить своё значение.
+        </p>
+
+        <div className="mt-6 grid gap-4 sm:grid-cols-2">
+          <label className={labelClass}>
+            Марка
+            <input className={inputClass} list="calculator-brands" value={brandName}
+              onChange={(event) => { setBrandName(event.target.value); setModelName(""); setTrimName(""); }}
+              placeholder="Например, Zeekr" />
+            <datalist id="calculator-brands">
+              {brands.map((item) => <option key={item.id} value={item.name} />)}
+            </datalist>
+          </label>
+          <label className={labelClass}>
+            Модель
+            <input className={inputClass} list="calculator-models" value={modelName}
+              onChange={(event) => { setModelName(event.target.value); setTrimName(""); }}
+              placeholder="Например, 001" />
+            <datalist id="calculator-models">
+              {models.map((item) => <option key={item.id} value={item.name} />)}
+            </datalist>
+          </label>
+          <label className={`${labelClass} sm:col-span-2`}>
+            Комплектация
+            <input className={inputClass} list="calculator-trims" value={trimName}
+              onChange={(event) => setTrimName(event.target.value)}
+              placeholder="Выбери вариант или введи вручную" />
+            <datalist id="calculator-trims">
+              {trims.map((item) => <option key={item.id} value={item.name} />)}
+            </datalist>
+          </label>
+          <label className={labelClass}>
+            Год выпуска
+            <input className={inputClass} type="number" min="1990" max="2200" value={year}
+              onChange={(event) => setYear(event.target.value)} />
+          </label>
+          <label className={labelClass}>
+            Месяц выпуска
+            <select className={inputClass} value={month} onChange={(event) => setMonth(event.target.value)}>
+              {months.map((name, index) => <option key={name} value={index + 1}>{name}</option>)}
+            </select>
+          </label>
+          <label className={labelClass}>
+            Тип силовой установки
+            <select className={inputClass} value={powertrain ?? ""} disabled={Boolean(selectedTrim)}
+              onChange={() => undefined}>
+              {powertrain ? <option value={powertrain}>{powertrainLabels[powertrain]}</option> : <option value="">Не определён по справочнику</option>}
+            </select>
+            {!selectedTrim && <span className="mt-1 block text-xs text-ink-soft">Для расчёта потребуется подтверждение типа двигателя.</span>}
+          </label>
+          <label className={labelClass}>
+            Максимальная 30-минутная мощность электродвигателя, кВт
+            <input className={inputClass} inputMode="decimal" value={manualP30}
+              onChange={(event) => setManualP30(event.target.value)} placeholder="Только подтверждённое значение" />
+            <span className="mt-1 block text-xs text-ink-soft">
+              Не заменяй её пиковой мощностью. Источник значения нужно подтвердить отдельно.
+            </span>
+          </label>
+        </div>
+
+        {selectedTrim && (
+          <div className="mt-5 rounded-xl border border-line bg-surface p-4 text-sm">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <strong>{selectedTrim.brandName} {selectedTrim.modelName} · {selectedTrim.name}</strong>
+              <span className="rounded-full bg-charge/10 px-2.5 py-1 text-xs text-charge">
+                {selectedTrim.dataStatus === "verified" ? "Проверено" : selectedTrim.dataStatus === "needs_review" ? "Требует проверки" : "Неполные данные"}
+              </span>
+            </div>
+            <p className="mt-2 text-xs text-ink-soft">
+              {powertrainLabels[selectedTrim.powertrainType]} · {selectedTrim.verifiedAt ? `Проверено: ${new Date(selectedTrim.verifiedAt).toLocaleDateString("ru-RU")}` : "Дата проверки не указана"}
+            </p>
+          </div>
+        )}
+      </section>
+
+      <section className="rounded-2xl border border-line bg-white p-5 sm:p-7">
+        <h2 className="font-display text-lg font-semibold text-ink">Цена автомобиля</h2>
+        <p className="mt-1 text-sm text-ink-soft">Укажи цену продавца и валюту платежа.</p>
+        <label className={`${labelClass} mt-6`}>
+          Цена
+          <input className={inputClass} type="number" min="0" step="any" value={amount}
+            onChange={(event) => setAmount(event.target.value)} placeholder="Например, 180000" />
+        </label>
+        <label className={`${labelClass} mt-4`}>
+          Валюта
+          <select className={inputClass} value={currency}
+            onChange={(event) => setCurrency(event.target.value as ImportCurrency)}>
+            {(Object.keys(currencyLabels) as ImportCurrency[]).map((code) =>
+              <option key={code} value={code}>{currencyLabels[code]}</option>
+            )}
+          </select>
+        </label>
+
+        <div className="mt-6 rounded-xl bg-surface p-4">
+          <p className="text-xs font-medium text-ink-soft">Стоимость в рублях по курсу ЦБ</p>
+          {loadingRates ? (
+            <p className="mt-2 text-sm text-ink-soft">Загружаю курс…</p>
+          ) : rateError ? (
+            <p className="mt-2 text-sm text-red-600">{rateError}</p>
+          ) : priceRub === null ? (
+            <p className="mt-2 text-sm text-ink-soft">Введи цену, чтобы увидеть пересчёт.</p>
+          ) : (
+            <p className="mt-1 font-display text-2xl font-bold text-ink">
+              {new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 0 }).format(priceRub)} ₽
+            </p>
+          )}
+          {rates && (
+            <p className="mt-2 text-xs text-ink-soft">
+              1 {currency} = {rates.rates[currency].rubPerUnit.toFixed(4)} ₽ · курс на {new Date(rates.rateDate).toLocaleDateString("ru-RU")}
+            </p>
+          )}
+        </div>
+
+        <div className="mt-6 border-t border-line pt-5">
+          <h3 className="text-sm font-semibold text-ink">Состояние расчёта</h3>
+          <p className="mt-2 text-sm text-ink-soft">
+            Сейчас доступен пересчёт цены в рубли. Таможенные платежи и утильсбор не показываются как готовые суммы, пока не загружены и не проверены правила для выбранного типа силовой установки и даты ввоза.
+          </p>
+          {!selectedTrim && (
+            <p className="mt-3 text-xs text-ink-soft">Комплектация не найдена в справочнике — характеристики необходимо подтвердить вручную.</p>
+          )}
+          {selectedTrim && selectedTrim.dataStatus !== "verified" && (
+            <p className="mt-3 text-xs text-ink-soft">Характеристики этой комплектации ещё не прошли проверку.</p>
+          )}
+          {powertrain && ["BEV", "EREV"].includes(powertrain) && !p30Valid && (
+            <p className="mt-3 text-xs text-amber-700">Не указана подтверждённая 30-минутная мощность.</p>
+          )}
+        </div>
+      </section>
+    </div>
+  );
+}
