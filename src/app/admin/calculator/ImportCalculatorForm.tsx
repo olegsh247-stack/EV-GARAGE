@@ -71,6 +71,27 @@ export function ImportCalculatorForm() {
   const [savingReference, setSavingReference] = useState(false);
   const [saveMessage, setSaveMessage] = useState("");
   const [saveError, setSaveError] = useState("");
+  const [calculationHistory, setCalculationHistory] = useState<Array<{
+    id: string;
+    inputSnapshot: Record<string, unknown>;
+    currencySnapshot: CurrencyRates;
+    resultSnapshot: Record<string, unknown>;
+    createdAt: string;
+  }>>([]);
+  const [historyError, setHistoryError] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/admin/calculator/calculations", { cache: "no-store" })
+      .then((response) => response.ok ? response.json() : Promise.reject(new Error("Не удалось загрузить историю расчётов")))
+      .then((data: { calculations: typeof calculationHistory }) => {
+        if (active) setCalculationHistory(data.calculations ?? []);
+      })
+      .catch((error) => {
+        if (active) setHistoryError(error instanceof Error ? error.message : "Ошибка загрузки истории");
+      });
+    return () => { active = false; };
+  }, []);
 
   async function refreshRatesAndCalculate() {
     setLoadingRates(true);
@@ -456,6 +477,36 @@ export function ImportCalculatorForm() {
           <p className="mt-2 text-sm text-ink-soft">
             Пересчёт цены в рубли и расчёт утильсбора для BEV/EREV на 2026 год доступны отдельно. Таможенные пошлины, сбор за таможенные операции и логистика пока не включены. Возрастная категория таможни определяется отдельно по предполагаемой дате оформления.
           </p>
+          <h3 className="mt-6 text-sm font-semibold text-ink">История расчётов</h3>
+          {historyError && <p className="mt-2 text-xs text-red-600">{historyError}</p>}
+          {calculationHistory.length === 0 ? (
+            <p className="mt-2 text-xs text-ink-soft">Сохранённых расчётов пока нет.</p>
+          ) : (
+            <ul className="mt-2 space-y-2">
+              {calculationHistory.map((item) => {
+                const vehicle = item.inputSnapshot.vehicle as Record<string, unknown> | undefined;
+                const purchase = item.inputSnapshot.purchase as Record<string, unknown> | undefined;
+                const result = item.resultSnapshot;
+                const title = [vehicle?.brand, vehicle?.model, vehicle?.trim].filter(Boolean).join(" ");
+                const rub = typeof result.vehiclePriceRub === "number" ? result.vehiclePriceRub : null;
+                return (
+                  <li key={item.id} className="rounded-lg border border-line p-3 text-xs">
+                    <div className="flex items-center justify-between gap-2">
+                      <strong>Расчёт №{item.id}</strong>
+                      <span className="text-ink-soft">{new Date(item.createdAt).toLocaleString("ru-RU")}</span>
+                    </div>
+                    <p className="mt-1 text-ink">{title || "Автомобиль не указан"}</p>
+                    <p className="mt-1 text-ink-soft">
+                      {purchase?.amount ?? "Цена не указана"} {purchase?.currency ?? ""} · {rub === null ? "—" : `${new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 0 }).format(rub)} ₽`}
+                    </p>
+                    <p className="mt-1 text-ink-soft">
+                      Курс ЦБ от {new Date(item.currencySnapshot.rateDate).toLocaleDateString("ru-RU")} · снимок сохранён
+                    </p>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
           {!selectedTrim && (
             <p className="mt-3 text-xs text-ink-soft">Комплектация не найдена в справочнике — характеристики необходимо подтвердить вручную.</p>
           )}
