@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { isAdmin } from "@/lib/adminAuth";
-import { query, withTransaction } from "@/lib/pg";
+import { withTransaction } from "@/lib/pg";
 import {
   searchReferenceBrands,
   searchReferenceModels,
@@ -140,8 +140,23 @@ export async function POST(request: NextRequest) {
         [modelId, trim, productionYear, productionMonth],
       );
 
-      const trimId = existingTrim.rows[0]?.id ?? (
-        await client.query<{ id: string }>(
+      let trimId = existingTrim.rows[0]?.id;
+      if (trimId) {
+        await client.query(
+          `UPDATE vehicle_reference_trims
+           SET powertrain_type = $2,
+               engine_displacement_cc = COALESCE($3, engine_displacement_cc),
+               ice_power_kw = COALESCE($4, ice_power_kw),
+               motor_power_kw = COALESCE($5, motor_power_kw),
+               motor_power_p30_kw = COALESCE($6, motor_power_p30_kw),
+               battery_kwh = COALESCE($7, battery_kwh),
+               data_status = 'needs_review',
+               updated_at = now()
+           WHERE id = $1`,
+          [trimId, powertrain, engineDisplacementCc, icePowerKw, motorPowerKw, p30Kw, batteryKwh],
+        );
+      } else {
+        const insertedTrim = await client.query<{ id: string }>(
           `INSERT INTO vehicle_reference_trims (
              model_id, name, production_year_from, production_month_from,
              production_year_to, production_month_to, powertrain_type,
@@ -152,8 +167,9 @@ export async function POST(request: NextRequest) {
            RETURNING id`,
           [modelId, trim, productionYear, productionMonth, powertrain,
             engineDisplacementCc, icePowerKw, motorPowerKw, p30Kw, batteryKwh],
-        )
-      ).rows[0].id;
+        );
+        trimId = insertedTrim.rows[0].id;
+      }
 
       const evidence: Array<[string, unknown]> = [
         ["powertrain_type", powertrain],
