@@ -207,3 +207,26 @@ test("the 2026 schedule does not silently calculate another payment year", () =>
   });
   assert.equal(result.status, "blocked");
 });
+
+test("future manufacture day in the payment month is rejected", () => {
+  const result = calculatePersonalUseRecyclingFee({
+    ...base,
+    manufactureYear: 2026,
+    manufactureMonth: 11,
+    manufactureDay: 31,
+    paymentDate: "2026-11-30",
+  });
+  assert.equal(result.status, "blocked");
+});
+
+test("missing manufacture day is ambiguous in the payment month", () => {
+  const result = calculatePersonalUseRecyclingFee({
+    ...base,
+    manufactureYear: 2026,
+    manufactureMonth: 11,
+    manufactureDay: null,
+    paymentDate: "2026-11-30",
+  });
+  assert.equal(result.status, "blocked");
+  if (result.status === "blocked") assert.match(result.reason, /дата изготовления/i);
+});
