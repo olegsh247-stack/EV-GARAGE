@@ -41,7 +41,7 @@ export function ImportCalculatorForm() {
   const [brands, setBrands] = useState<VehicleReferenceBrand[]>([]);
   const [models, setModels] = useState<VehicleReferenceModel[]>([]);
   const [trims, setTrims] = useState<VehicleReferenceTrim[]>([]);
-  const [selectedTrim, setSelectedTrim] = useState<VehicleReferenceTrim | null>(null);
+  const selectedTrim = useMemo(() => trims.find((item) =>\n    item.name.toLowerCase() === trimName.trim().toLowerCase() &&\n    (!selectedModel || item.modelId === selectedModel.id),\n  ) ?? null, [trims, trimName, selectedModel]);
   const [manualPowertrain, setManualPowertrain] = useState<ReferencePowertrain | "">("");
   const [year, setYear] = useState(String(new Date().getFullYear()));
   const [month, setMonth] = useState(String(new Date().getMonth() + 1));
@@ -143,16 +143,6 @@ export function ImportCalculatorForm() {
       active = false;
     };
   }, [trimName, selectedModel]);
-
-  useEffect(() => {
-    const match = trims.find((item) =>
-      item.name.toLowerCase() === trimName.trim().toLowerCase() &&
-      (!selectedModel || item.modelId === selectedModel.id),
-    );
-    setSelectedTrim(match ?? null);
-    if (match?.motorPowerP30Kw) setManualP30(String(match.motorPowerP30Kw));
-    else setManualP30("");
-  }, [trims, trimName, selectedModel]);
 
   async function saveReferenceVehicle() {
     setSavingReference(true);
