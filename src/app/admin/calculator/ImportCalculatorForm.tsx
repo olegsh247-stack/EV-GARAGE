@@ -54,6 +54,10 @@ export function ImportCalculatorForm() {
   const [amount, setAmount] = useState("");
   const [currency, setCurrency] = useState<ImportCurrency>("CNY");
   const [manualP30, setManualP30] = useState("");
+  const [engineDisplacementCc, setEngineDisplacementCc] = useState("");
+  const [icePowerKw, setIcePowerKw] = useState("");
+  const [motorPowerKw, setMotorPowerKw] = useState("");
+  const [batteryKwh, setBatteryKwh] = useState("");
   const [sourceName, setSourceName] = useState("");
   const [sourceUrl, setSourceUrl] = useState("");
   const [rates, setRates] = useState<CurrencyRates | null>(null);
@@ -166,6 +170,10 @@ export function ImportCalculatorForm() {
           productionMonth: Number(month),
           powertrain,
           p30Kw: p30Valid ? p30Value : null,
+          engineDisplacementCc: engineDisplacementCc || null,
+          icePowerKw: icePowerKw || null,
+          motorPowerKw: motorPowerKw || null,
+          batteryKwh: batteryKwh || null,
           sourceName,
           sourceUrl,
         }),
@@ -276,6 +284,26 @@ export function ImportCalculatorForm() {
             <span className="mt-1 block text-xs text-ink-soft">
               Не заменяй её пиковой мощностью. Для P30 укажи источник из документов на автомобиль.
             </span>
+          </label>
+          <label className={labelClass}>
+            Объём ДВС, см³ (если есть)
+            <input className={inputClass} type="number" min="1" value={engineDisplacementCc}
+              onChange={(event) => setEngineDisplacementCc(event.target.value)} placeholder="Например, 1498" />
+          </label>
+          <label className={labelClass}>
+            Мощность ДВС, кВт (если есть)
+            <input className={inputClass} type="number" min="0.1" step="any" value={icePowerKw}
+              onChange={(event) => setIcePowerKw(event.target.value)} placeholder="По документам" />
+          </label>
+          <label className={labelClass}>
+            Пиковая мощность электродвигателя, кВт (справочно)
+            <input className={inputClass} type="number" min="0.1" step="any" value={motorPowerKw}
+              onChange={(event) => setMotorPowerKw(event.target.value)} placeholder="Не для подмены P30" />
+          </label>
+          <label className={labelClass}>
+            Ёмкость батареи, кВт·ч
+            <input className={inputClass} type="number" min="0.1" step="any" value={batteryKwh}
+              onChange={(event) => setBatteryKwh(event.target.value)} placeholder="Если известна" />
           </label>
           <label className={labelClass}>
             Источник данных / документ
