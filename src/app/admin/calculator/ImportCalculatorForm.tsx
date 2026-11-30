@@ -51,7 +51,8 @@ export function ImportCalculatorForm() {
   const [amount, setAmount] = useState("");
   const [currency, setCurrency] = useState<ImportCurrency>("CNY");
   const [manualP30, setManualP30] = useState("");
-  const [sourceName, setP30Source] = useState("");
+  const [sourceName, setSourceName] = useState("");
+  const [sourceUrl, setSourceUrl] = useState("");
   const [rates, setRates] = useState<CurrencyRates | null>(null);
   const [rateError, setRateError] = useState("");
   const [loadingRates, setLoadingRates] = useState(true);
@@ -173,6 +174,7 @@ export function ImportCalculatorForm() {
           powertrain,
           p30Kw: p30Valid ? p30Value : null,
           sourceName,
+          sourceUrl,
         }),
       });
       const data = await response.json().catch(() => ({}));
@@ -284,8 +286,14 @@ export function ImportCalculatorForm() {
           <label className={labelClass}>
             Источник данных / документ
             <input className={inputClass} value={sourceName}
-              onChange={(event) => setP30Source(event.target.value)}
+              onChange={(event) => setSourceName(event.target.value)}
               placeholder="Например, ЭПТС, СБКТС или ОТТС" />
+          </label>
+          <label className={`${labelClass} sm:col-span-2`}>
+            Ссылка на источник (если есть)
+            <input className={inputClass} type="url" value={sourceUrl}
+              onChange={(event) => setSourceUrl(event.target.value)}
+              placeholder="https://…" />
           </label>
         </div>
 
