@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { isAdmin } from "@/lib/adminAuth";
+import { query, withTransaction } from "@/lib/pg";
 import {
   searchReferenceBrands,
   searchReferenceModels,
@@ -7,6 +8,15 @@ import {
 } from "@/lib/import-calculator/vehicleReference";
 import { getImportCurrencyRates } from "@/lib/import-calculator/exchangeRates";
 import { jsonError } from "@/lib/apiError";
+import type { ReferencePowertrain } from "@/lib/import-calculator/types";
+
+const POWERTRAINS: ReferencePowertrain[] = ["BEV", "EREV", "PHEV", "HEV", "ICE"];
+
+function optionalPositiveNumber(value: unknown): number | null {
+  if (value === null || value === undefined || value === "") return null;
+  const parsed = Number(value);
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
+}
 
 export async function GET(request: NextRequest) {
   if (!isAdmin(request)) {
@@ -51,5 +61,125 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: "unsupported lookup type" }, { status: 400 });
   } catch (error) {
     return jsonError(error, "import-calculator-reference");
+  }
+}
+
+export async function POST(request: NextRequest) {
+  if (!isAdmin(request)) {
+    return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  }
+
+  try {
+    const body = await request.json() as Record<string, unknown>;
+    const brand = typeof body.brand === "string" ? body.brand.trim() : "";
+    const model = typeof body.model === "string" ? body.model.trim() : "";
+    const generation = typeof body.generation === "string" ? body.generation.trim() || null : null;
+    const trim = typeof body.trim === "string" ? body.trim.trim() : "";
+    const sourceName = typeof body.sourceName === "string" ? body.sourceName.trim() : "";
+    const sourceUrl = typeof body.sourceUrl === "string" ? body.sourceUrl.trim() || null : null;
+    const powertrain = body.powertrain as ReferencePowertrain;
+    const productionYear = Number(body.productionYear);
+    const productionMonth = Number(body.productionMonth);
+    const p30Kw = optionalPositiveNumber(body.p30Kw);
+    const engineDisplacementCc = optionalPositiveNumber(body.engineDisplacementCc);
+    const icePowerKw = optionalPositiveNumber(body.icePowerKw);
+    const motorPowerKw = optionalPositiveNumber(body.motorPowerKw);
+    const batteryKwh = optionalPositiveNumber(body.batteryKwh);
+
+    if (!brand || !model || !trim || !sourceName) {
+      return NextResponse.json(
+        { error: "brand, model, trim and sourceName are required" },
+        { status: 400 },
+      );
+    }
+    if (!POWERTRAINS.includes(powertrain)) {
+      return NextResponse.json({ error: "invalid powertrain" }, { status: 400 });
+    }
+    if (!Number.isInteger(productionYear) || productionYear < 1900 || productionYear > 2200) {
+      return NextResponse.json({ error: "invalid productionYear" }, { status: 400 });
+    }
+    if (!Number.isInteger(productionMonth) || productionMonth < 1 || productionMonth > 12) {
+      return NextResponse.json({ error: "invalid productionMonth" }, { status: 400 });
+    }
+    if (body.p30Kw !== null && body.p30Kw !== undefined && body.p30Kw !== "" && p30Kw === null) {
+      return NextResponse.json({ error: "invalid p30Kw" }, { status: 400 });
+    }
+
+    const result = await withTransaction(async (client) => {
+      const brandResult = await client.query<{ id: string }>(
+        `INSERT INTO vehicle_reference_brands (name, normalized_name)
+         VALUES ($1, $2)
+         ON CONFLICT (normalized_name)
+         DO UPDATE SET name = EXCLUDED.name, updated_at = now()
+         RETURNING id`,
+        [brand, brand.toLocaleLowerCase("en-US")],
+      );
+      const brandId = brandResult.rows[0].id;
+
+      const existingModel = await client.query<{ id: string }>(
+        `SELECT id FROM vehicle_reference_models
+         WHERE brand_id = $1 AND name = $2 AND generation IS NOT DISTINCT FROM $3
+         LIMIT 1`,
+        [brandId, model, generation],
+      );
+      const modelId = existingModel.rows[0]?.id ?? (
+        await client.query<{ id: string }>(
+          `INSERT INTO vehicle_reference_models (brand_id, name, generation, production_year_from, production_year_to)
+           VALUES ($1, $2, $3, $4, $4)
+           RETURNING id`,
+          [brandId, model, generation, productionYear],
+        )
+      ).rows[0].id;
+
+      const existingTrim = await client.query<{ id: string }>(
+        `SELECT id FROM vehicle_reference_trims
+         WHERE model_id = $1 AND name = $2
+           AND production_year_from IS NOT DISTINCT FROM $3
+           AND production_month_from IS NOT DISTINCT FROM $4
+         LIMIT 1`,
+        [modelId, trim, productionYear, productionMonth],
+      );
+
+      const trimId = existingTrim.rows[0]?.id ?? (
+        await client.query<{ id: string }>(
+          `INSERT INTO vehicle_reference_trims (
+             model_id, name, production_year_from, production_month_from,
+             production_year_to, production_month_to, powertrain_type,
+             engine_displacement_cc, ice_power_kw, motor_power_kw,
+             motor_power_p30_kw, battery_kwh, data_status, notes
+           )
+           VALUES ($1, $2, $3, $4, $3, $4, $5, $6, $7, $8, $9, $10, 'needs_review', 'Добавлено через внутренний калькулятор')
+           RETURNING id`,
+          [modelId, trim, productionYear, productionMonth, powertrain,
+            engineDisplacementCc, icePowerKw, motorPowerKw, p30Kw, batteryKwh],
+        )
+      ).rows[0].id;
+
+      const evidence: Array<[string, unknown]> = [
+        ["powertrain_type", powertrain],
+        ["engine_displacement_cc", engineDisplacementCc],
+        ["ice_power_kw", icePowerKw],
+        ["motor_power_kw", motorPowerKw],
+        ["motor_power_p30_kw", p30Kw],
+        ["battery_kwh", batteryKwh],
+        ["production_date", { year: productionYear, month: productionMonth }],
+      ];
+
+      for (const [attributeKey, observedValue] of evidence) {
+        if (observedValue === null) continue;
+        await client.query(
+          `INSERT INTO vehicle_reference_sources
+             (trim_id, attribute_key, source_name, source_url, source_type, observed_value, confidence)
+           VALUES ($1, $2, $3, $4, 'manual', $5::jsonb, 0.5)`,
+          [trimId, attributeKey, sourceName, sourceUrl, JSON.stringify(observedValue)],
+        );
+      }
+
+      return { brandId: Number(brandId), modelId: Number(modelId), trimId: Number(trimId) };
+    });
+
+    return NextResponse.json({ ok: true, ...result }, { status: 201 });
+  } catch (error) {
+    return jsonError(error, "import-calculator-save-vehicle");
   }
 }
