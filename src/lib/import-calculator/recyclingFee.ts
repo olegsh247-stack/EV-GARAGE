@@ -54,22 +54,31 @@ function getAgeBand(
   const paymentMonthIndex = paymentDate.getFullYear() * 12 + paymentDate.getMonth();
   const monthDifference = paymentMonthIndex - manufactureMonthIndex;
 
+  if (manufactureMonth < 1 || manufactureMonth > 12 || !Number.isInteger(manufactureYear)) return "invalid";
   if (monthDifference < 0) return "invalid";
   if (monthDifference < 36) return "up_to_3_years";
   if (monthDifference > 36) return "over_3_years";
   if (manufactureDay == null) return "ambiguous";
 
+  if (!Number.isInteger(manufactureDay) || manufactureDay < 1 || manufactureDay > 31) return "invalid";
   const manufactureDate = new Date(
     manufactureYear,
     manufactureMonth - 1,
     manufactureDay,
+    12,
   );
-  if (Number.isNaN(manufactureDate.getTime())) return "invalid";
+  if (
+    Number.isNaN(manufactureDate.getTime()) ||
+    manufactureDate.getFullYear() !== manufactureYear ||
+    manufactureDate.getMonth() !== manufactureMonth - 1 ||
+    manufactureDate.getDate() !== manufactureDay
+  ) return "invalid";
 
   const threeYearAnniversary = new Date(
     manufactureDate.getFullYear() + 3,
     manufactureDate.getMonth(),
     manufactureDate.getDate(),
+    12,
   );
   return paymentDate.getTime() > threeYearAnniversary.getTime()
     ? "over_3_years"
