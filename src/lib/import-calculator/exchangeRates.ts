@@ -62,9 +62,10 @@ function toCbrDateRequest(isoDate: string): string {
 }
 
 export async function getImportCurrencyRates(requestedDate?: string): Promise<CurrencyRates> {
+  const cbrDateRequest = requestedDate ? toCbrDateRequest(requestedDate) : null;
   const isEstimate = Boolean(requestedDate && requestedDate > getMoscowDate());
   const requestUrl = requestedDate && !isEstimate
-    ? `${CBR_DAILY_URL}?date_req=${encodeURIComponent(toCbrDateRequest(requestedDate))}`
+    ? `${CBR_DAILY_URL}?date_req=${encodeURIComponent(cbrDateRequest as string)}`
     : CBR_DAILY_URL;
   const response = await fetch(requestUrl, {
     cache: "no-store",
