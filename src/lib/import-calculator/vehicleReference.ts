@@ -1,0 +1,166 @@
+import { query } from "@/lib/pg";
+import type {
+  ReferenceDataStatus,
+  ReferencePowertrain,
+  VehicleReferenceBrand,
+  VehicleReferenceModel,
+  VehicleReferenceTrim,
+} from "./types";
+
+type BrandRow = {
+  id: string;
+  name: string;
+  country: string | null;
+};
+
+type ModelRow = {
+  id: string;
+  brand_id: string;
+  brand_name: string;
+  name: string;
+  generation: string | null;
+  model_code: string | null;
+  production_year_from: number | null;
+  production_year_to: number | null;
+};
+
+type TrimRow = {
+  id: string;
+  model_id: string;
+  brand_name: string;
+  model_name: string;
+  generation: string | null;
+  name: string;
+  production_year_from: number | null;
+  production_month_from: number | null;
+  production_year_to: number | null;
+  production_month_to: number | null;
+  powertrain_type: ReferencePowertrain;
+  engine_displacement_cc: number | null;
+  ice_power_kw: number | null;
+  ice_power_hp: number | null;
+  motor_power_kw: number | null;
+  motor_power_hp: number | null;
+  motor_power_p30_kw: number | null;
+  battery_kwh: number | null;
+  drivetrain: string | null;
+  data_status: ReferenceDataStatus;
+  confidence: number | null;
+  verified_at: Date | null;
+};
+
+function mapBrand(row: BrandRow): VehicleReferenceBrand {
+  return {
+    id: Number(row.id),
+    name: row.name,
+    country: row.country,
+  };
+}
+
+function mapModel(row: ModelRow): VehicleReferenceModel {
+  return {
+    id: Number(row.id),
+    brandId: Number(row.brand_id),
+    brandName: row.brand_name,
+    name: row.name,
+    generation: row.generation,
+    modelCode: row.model_code,
+    productionYearFrom: row.production_year_from,
+    productionYearTo: row.production_year_to,
+  };
+}
+
+function mapTrim(row: TrimRow): VehicleReferenceTrim {
+  return {
+    id: Number(row.id),
+    modelId: Number(row.model_id),
+    brandName: row.brand_name,
+    modelName: row.model_name,
+    generation: row.generation,
+    name: row.name,
+    productionYearFrom: row.production_year_from,
+    productionMonthFrom: row.production_month_from,
+    productionYearTo: row.production_year_to,
+    productionMonthTo: row.production_month_to,
+    powertrainType: row.powertrain_type,
+    engineDisplacementCc: row.engine_displacement_cc,
+    icePowerKw: row.ice_power_kw,
+    icePowerHp: row.ice_power_hp,
+    motorPowerKw: row.motor_power_kw,
+    motorPowerHp: row.motor_power_hp,
+    motorPowerP30Kw: row.motor_power_p30_kw,
+    batteryKwh: row.battery_kwh,
+    drivetrain: row.drivetrain,
+    dataStatus: row.data_status,
+    confidence: row.confidence,
+    verifiedAt: row.verified_at?.toISOString() ?? null,
+  };
+}
+
+export async function searchReferenceBrands(
+  search = "",
+  limit = 20,
+): Promise<VehicleReferenceBrand[]> {
+  const safeLimit = Math.min(Math.max(Math.trunc(limit), 1), 50);
+  const result = await query<BrandRow>(
+    `SELECT id, name, country
+     FROM vehicle_reference_brands
+     WHERE $1 = '' OR name ILIKE '%' || $1 || '%'
+     ORDER BY name
+     LIMIT $2`,
+    [search.trim(), safeLimit],
+  );
+  return result.rows.map(mapBrand);
+}
+
+export async function searchReferenceModels(
+  search = "",
+  brandId?: number,
+  limit = 20,
+): Promise<VehicleReferenceModel[]> {
+  const safeLimit = Math.min(Math.max(Math.trunc(limit), 1), 50);
+  const result = await query<ModelRow>(
+    `SELECT m.id, m.brand_id, b.name AS brand_name, m.name, m.generation,
+            m.model_code, m.production_year_from, m.production_year_to
+     FROM vehicle_reference_models m
+     JOIN vehicle_reference_brands b ON b.id = m.brand_id
+     WHERE ($1 = '' OR m.name ILIKE '%' || $1 || '%'
+            OR m.generation ILIKE '%' || $1 || '%'
+            OR b.name ILIKE '%' || $1 || '%')
+       AND ($2::bigint IS NULL OR m.brand_id = $2)
+     ORDER BY b.name, m.name, m.generation NULLS FIRST
+     LIMIT $3`,
+    [search.trim(), brandId ?? null, safeLimit],
+  );
+  return result.rows.map(mapModel);
+}
+
+export async function searchReferenceTrims(
+  search = "",
+  modelId?: number,
+  limit = 30,
+): Promise<VehicleReferenceTrim[]> {
+  const safeLimit = Math.min(Math.max(Math.trunc(limit), 1), 50);
+  const result = await query<TrimRow>(
+    `SELECT t.id, t.model_id, b.name AS brand_name, m.name AS model_name,
+            m.generation, t.name, t.production_year_from, t.production_month_from,
+            t.production_year_to, t.production_month_to, t.powertrain_type,
+            t.engine_displacement_cc, t.ice_power_kw, t.ice_power_hp,
+            t.motor_power_kw, t.motor_power_hp, t.motor_power_p30_kw,
+            t.battery_kwh, t.drivetrain, t.data_status, t.confidence, t.verified_at
+     FROM vehicle_reference_trims t
+     JOIN vehicle_reference_models m ON m.id = t.model_id
+     JOIN vehicle_reference_brands b ON b.id = m.brand_id
+     WHERE ($1 = '' OR t.name ILIKE '%' || $1 || '%'
+            OR m.name ILIKE '%' || $1 || '%'
+            OR b.name ILIKE '%' || $1 || '%')
+       AND ($2::bigint IS NULL OR t.model_id = $2)
+       AND t.data_status <> 'archived'
+     ORDER BY
+       CASE t.data_status WHEN 'verified' THEN 0 WHEN 'needs_review' THEN 1 ELSE 2 END,
+       b.name, m.name, t.name
+     LIMIT $3`,
+    [search.trim(), modelId ?? null, safeLimit],
+  );
+  return result.rows.map(mapTrim);
+}
