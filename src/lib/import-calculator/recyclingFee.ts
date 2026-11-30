@@ -170,32 +170,38 @@ function getAgeBand(
   const paymentMonthIndex = paymentDate.getFullYear() * 12 + paymentDate.getMonth();
   const monthDifference = paymentMonthIndex - manufactureMonthIndex;
   if (monthDifference < 0) return "invalid";
-  if (monthDifference < 36) return "up_to_3_years";
-  if (monthDifference > 36) return "over_3_years";
-  if (manufactureDay == null) return "ambiguous";
 
-  if (!Number.isInteger(manufactureDay) || manufactureDay < 1 || manufactureDay > 31) return "invalid";
-  const manufactureDate = new Date(
-    manufactureYear,
-    manufactureMonth - 1,
-    manufactureDay,
-    12,
-  );
-  if (
-    manufactureDate.getFullYear() !== manufactureYear ||
-    manufactureDate.getMonth() !== manufactureMonth - 1 ||
-    manufactureDate.getDate() !== manufactureDay
-  ) return "invalid";
+  if (manufactureDay != null) {
+    if (!Number.isInteger(manufactureDay) || manufactureDay < 1 || manufactureDay > 31) return "invalid";
+    const manufactureDate = new Date(
+      manufactureYear,
+      manufactureMonth - 1,
+      manufactureDay,
+      12,
+    );
+    if (
+      manufactureDate.getFullYear() !== manufactureYear ||
+      manufactureDate.getMonth() !== manufactureMonth - 1 ||
+      manufactureDate.getDate() !== manufactureDay ||
+      manufactureDate.getTime() > paymentDate.getTime()
+    ) return "invalid";
 
-  const threeYearAnniversary = new Date(
-    manufactureDate.getFullYear() + 3,
-    manufactureDate.getMonth(),
-    manufactureDate.getDate(),
-    12,
-  );
-  return paymentDate.getTime() > threeYearAnniversary.getTime()
-    ? "over_3_years"
-    : "up_to_3_years";
+    if (monthDifference < 36) return "up_to_3_years";
+    if (monthDifference > 36) return "over_3_years";
+
+    const threeYearAnniversary = new Date(
+      manufactureDate.getFullYear() + 3,
+      manufactureDate.getMonth(),
+      manufactureDate.getDate(),
+      12,
+    );
+    return paymentDate.getTime() > threeYearAnniversary.getTime()
+      ? "over_3_years"
+      : "up_to_3_years";
+  }
+
+  if (monthDifference === 0 || monthDifference === 36) return "ambiguous";
+  return monthDifference < 36 ? "up_to_3_years" : "over_3_years";
 }
 
 function normalizePowerKw(value: number): number {
