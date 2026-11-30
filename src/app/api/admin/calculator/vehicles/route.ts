@@ -81,7 +81,9 @@ export async function POST(request: NextRequest) {
     const sourceUrl = typeof body.sourceUrl === "string" ? body.sourceUrl.trim() || null : null;
     const powertrain = body.powertrain as ReferencePowertrain;
     const productionYear = Number(body.productionYear);
-    const productionMonth = Number(body.productionMonth);
+    const productionMonth = body.productionMonth === null || body.productionMonth === undefined || body.productionMonth === ""
+      ? null
+      : Number(body.productionMonth);
     const p30Kw = optionalPositiveNumber(body.p30Kw);
     const engineDisplacementCc = optionalPositiveNumber(body.engineDisplacementCc);
     const icePowerKw = optionalPositiveNumber(body.icePowerKw);
@@ -100,7 +102,7 @@ export async function POST(request: NextRequest) {
     if (!Number.isInteger(productionYear) || productionYear < 1900 || productionYear > 2200) {
       return NextResponse.json({ error: "invalid productionYear" }, { status: 400 });
     }
-    if (!Number.isInteger(productionMonth) || productionMonth < 1 || productionMonth > 12) {
+    if (productionMonth !== null && (!Number.isInteger(productionMonth) || productionMonth < 1 || productionMonth > 12)) {
       return NextResponse.json({ error: "invalid productionMonth" }, { status: 400 });
     }
     if (body.p30Kw !== null && body.p30Kw !== undefined && body.p30Kw !== "" && p30Kw === null) {
