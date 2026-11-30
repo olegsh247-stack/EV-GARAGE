@@ -150,7 +150,7 @@ export function ImportCalculatorForm() {
         ? 0
         : logisticsCurrency === "RUB"
           ? enteredLogistics
-          : enteredLogistics * data.rates[logisticsCurrency].rubPerUnit;
+          : enteredLogistics * customsRateData.rates[logisticsCurrency].rubPerUnit;
 
       let customsPayment: CustomsPaymentResult = {
         status: "blocked",
@@ -179,8 +179,8 @@ export function ImportCalculatorForm() {
       const customsTotal = customsPayment.status === "calculated"
         ? customsPayment.totalCustomsRub
         : null;
-      const totalBeforeRecycling = vehiclePriceRub !== null && customsTotal !== null
-        ? vehiclePriceRub + logisticsRub + customsTotal
+      const totalBeforeRecycling = customsValueRub !== null && customsTotal !== null
+        ? customsValueRub + logisticsRub + customsTotal
         : null;
       const recyclingFeeRub = recyclingFee?.status === "calculated" ? recyclingFee.amountRub : null;
       const totalImportCostRub = totalBeforeRecycling !== null && recyclingFeeRub !== null
@@ -372,7 +372,9 @@ export function ImportCalculatorForm() {
     ? 0
     : logisticsCurrency === "RUB"
       ? logisticsValue
-      : rates ? logisticsValue * rates.rates[logisticsCurrency].rubPerUnit : null;
+      : customsRates?.requestedDate === customsDeclarationDate
+        ? logisticsValue * customsRates.rates[logisticsCurrency].rubPerUnit
+        : null;
 
   const priceRub = useMemo(() => {
     const value = Number(amount.replace(",", "."));
@@ -435,8 +437,8 @@ export function ImportCalculatorForm() {
               erevSerialConfirmed,
               declarationDate: customsDeclarationDate,
             });
-  const totalBeforeRecycling = priceRub !== null && typeof logisticsRub === "number" && customsPayment.status === "calculated"
-    ? priceRub + logisticsRub + customsPayment.totalCustomsRub
+  const totalBeforeRecycling = customsValueRub !== null && typeof logisticsRub === "number" && customsPayment.status === "calculated"
+    ? customsValueRub + logisticsRub + customsPayment.totalCustomsRub
     : null;
   const totalImportCostRub = totalBeforeRecycling !== null && recyclingFee?.status === "calculated"
     ? totalBeforeRecycling + recyclingFee.amountRub
@@ -706,7 +708,7 @@ export function ImportCalculatorForm() {
           <h3 className="mt-6 text-sm font-semibold text-ink">Общая стоимость</h3>
           {totalBeforeRecycling !== null ? (
             <div className="mt-3 rounded-xl border border-line bg-surface p-4">
-              <p className="text-xs text-ink-soft">Автомобиль + логистика + таможенные платежи</p>
+              <p className="text-xs text-ink-soft">Автомобиль по курсу таможенной даты + логистика + таможенные платежи</p>
               <p className="font-display text-2xl font-bold text-ink">{new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 0 }).format(totalBeforeRecycling)} ₽</p>
               {totalImportCostRub !== null ? (
                 <p className="mt-2 text-sm text-ink">С утилизационным сбором: <strong>{new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 0 }).format(totalImportCostRub)} ₽</strong></p>
