@@ -417,6 +417,9 @@ export function ImportCalculatorForm() {
   const engineDisplacementValue = engineDisplacementCc.trim()
     ? Number(engineDisplacementCc)
     : verifiedTrim?.engineDisplacementCc ?? null;
+  const icePowerValue = icePowerKw.trim()
+    ? Number(icePowerKw.replace(",", "."))
+    : verifiedTrim?.icePowerKw ?? null;
   const p30Value = Number(p30Input.replace(",", "."));
   const p30Valid = p30Input !== "" && Number.isFinite(p30Value) && p30Value > 0;
   const customsAge = classifyCustomsAge(
@@ -437,6 +440,8 @@ export function ImportCalculatorForm() {
           powertrain,
           p30PowerKw: p30Valid ? p30Value : null,
           p30Source: sourceName,
+          engineDisplacementCc: engineDisplacementValue,
+          icePowerKw: icePowerValue,
           manufactureYear: Number(year),
           manufactureMonth: Number(month),
           manufactureDay: manufactureDay.trim() ? Number(manufactureDay) : null,
@@ -563,9 +568,9 @@ export function ImportCalculatorForm() {
               onChange={(event) => setEngineDisplacementCc(event.target.value)} placeholder={verifiedTrim?.engineDisplacementCc ? `Из проверенного справочника: ${verifiedTrim.engineDisplacementCc} см³` : "Например, 1498"} />
           </label>
           <label className={labelClass}>
-            Мощность ДВС, кВт (если есть)
+            Мощность ДВС, кВт
             <input className={inputClass} type="number" min="0.1" step="any" value={icePowerKw}
-              onChange={(event) => setIcePowerKw(event.target.value)} placeholder="По документам" />
+              onChange={(event) => setIcePowerKw(event.target.value)} placeholder={verifiedTrim?.icePowerKw ? `Из проверенного справочника: ${verifiedTrim.icePowerKw} кВт` : "По документам"} />
           </label>
           <label className={labelClass}>
             Пиковая мощность электродвигателя, кВт (справочно)
@@ -761,8 +766,11 @@ export function ImportCalculatorForm() {
           <label className="mt-3 flex items-start gap-2 text-xs leading-5 text-ink-soft">
             <input type="checkbox" className="mt-0.5" checked={personalUseCriteriaConfirmed}
               onChange={(event) => setPersonalUseCriteriaConfirmed(event.target.checked)} />
-            Подтверждаю, что условия применения коэффициента для личного пользования по примечанию 7 к Перечню Постановления № 1291 выполнены.
+            Подтверждаю условия примечания 7 к Постановлению № 1291: заявляю автомобиль для личного пользования, обязуюсь зарегистрировать его на себя в течение 12 месяцев и подтверждаю соблюдение предусмотренного нормой порядка таможенного оформления.
           </label>
+          <p className="mt-2 text-xs leading-5 text-ink-soft">
+            Льготная сумма применяется только при одновременном выполнении условий личного ввоза. Для ДВС и не последовательных гибридов дополнительно действуют пределы 3 000 см³ и 160 л. с.; для BEV/EREV — 80 л. с. по P30.
+          </p>
           <label className={`${labelClass} mt-3`}>
             Дата расчёта / уплаты утильсбора
             <input className={inputClass} type="date" value={paymentDate}
@@ -775,7 +783,11 @@ export function ImportCalculatorForm() {
                 {new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 0 }).format(recyclingFee.amountRub)} ₽
               </p>
               <p className="mt-1 text-xs text-ink-soft">
-                20 000 ₽ × {recyclingFee.coefficient} · {recyclingFee.ageBand === "up_to_3_years" ? "до 3 лет включительно" : "старше 3 лет"} · P30 {recyclingFee.p30PowerKw} кВт
+                20 000 ₽ × {recyclingFee.coefficient} · {recyclingFee.ageBand === "up_to_3_years" ? "до 3 лет включительно" : "старше 3 лет"}
+              </p>
+              <p className="mt-1 text-xs text-ink-soft">
+                {recyclingFee.calculationType === "personal_reduced" ? "Льготный коэффициент для личного ввоза" : "Полный коэффициент таблицы"} · {recyclingFee.powerBasis}: {recyclingFee.calculatedPowerKw.toFixed(2)} кВт
+                {recyclingFee.engineDisplacementCc !== null ? ` · объём ДВС: ${recyclingFee.engineDisplacementCc} см³` : ""}
               </p>
               <p className="mt-2 text-xs text-ink-soft">{recyclingFee.note}</p>
               <a className="mt-2 inline-block text-xs text-charge underline" href="https://www.kontur-extern.ru/info/normativ/document/1/504562-postanovlenie-pravitelstva-rf-ot-26-12-2013-n-1291" target="_blank" rel="noreferrer">
@@ -787,9 +799,8 @@ export function ImportCalculatorForm() {
           ) : (
             <p className="mt-3 text-xs text-ink-soft">Выбери силовую установку, укажи мощность и подтверди условия личного ввоза.</p>
           )}
-          <h3 className="mt-6 text-sm font-semibold text-ink">Остальные платежи</h3>
-          <p className="mt-2 text-sm text-ink-soft">
-            Пересчёт цены в рубли и расчёт утильсбора для BEV/EREV на 2026 год доступны отдельно. Таможенные пошлины, сбор за таможенные операции и логистика пока не включены. Возрастная категория таможни определяется отдельно по предполагаемой дате оформления.
+          <p className="mt-4 text-xs leading-5 text-ink-soft">
+            Утилизационный сбор рассчитывается отдельно от таможенных платежей. В общей стоимости он учитывается только при успешном расчёте; если не хватает документальных характеристик или подтверждения условий личного ввоза, итог остаётся неполным.
           </p>
           <h3 className="mt-6 text-sm font-semibold text-ink">История расчётов</h3>
           {historyError && <p className="mt-2 text-xs text-red-600">{historyError}</p>}
