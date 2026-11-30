@@ -20,7 +20,8 @@ test("month/year without day uses the 15th", () => {
 
 test("year only uses July 1", () => {
   const result = classifyCustomsAge(2023, null, "2026-06-30");
-  assert.equal(result.status, "blocked");
+  assert.equal(result.status, "calculated");
+  if (result.status === "calculated") assert.equal(result.category, "up_to_3_years");
   const calculated = classifyCustomsAge(2023, null, "2026-07-01");
   assert.equal(calculated.status, "calculated");
   if (calculated.status === "calculated") {
