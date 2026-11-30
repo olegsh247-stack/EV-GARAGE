@@ -432,6 +432,7 @@ export function ImportCalculatorForm() {
               engineDisplacementCc: engineDisplacementCc ? Number(engineDisplacementCc) : null,
               p30PowerKw: p30Valid ? p30Value : null,
               p30Source: sourceName,
+              erevSerialConfirmed,
               declarationDate: customsDeclarationDate,
             });
   const totalBeforeRecycling = priceRub !== null && typeof logisticsRub === "number" && customsPayment.status === "calculated"
@@ -514,8 +515,6 @@ export function ImportCalculatorForm() {
               Подтверждаю по технической документации: ДВС работает только как генератор и не имеет механической связи с трансмиссией.
             </label>
           )}
-          <label className={labelClass}>
-          </label>
           <label className={labelClass}>
             Максимальная 30-минутная мощность электродвигателя, кВт
             <input className={inputClass} inputMode="decimal" value={manualP30}
