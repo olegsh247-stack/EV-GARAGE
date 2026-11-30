@@ -213,8 +213,8 @@ test("future manufacture day in the payment month is rejected", () => {
     ...base,
     manufactureYear: 2026,
     manufactureMonth: 11,
-    manufactureDay: 31,
-    paymentDate: "2026-11-30",
+    manufactureDay: 30,
+    paymentDate: "2026-11-29",
   });
   assert.equal(result.status, "blocked");
 });
