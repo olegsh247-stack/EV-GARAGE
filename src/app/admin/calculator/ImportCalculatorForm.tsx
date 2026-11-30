@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { calculatePersonalUseRecyclingFee } from "@/lib/import-calculator/recyclingFee";
 import type {
   CurrencyRates,
   ImportCurrency,
@@ -43,7 +44,10 @@ export function ImportCalculatorForm() {
   const [selectedTrim, setSelectedTrim] = useState<VehicleReferenceTrim | null>(null);
   const [manualPowertrain, setManualPowertrain] = useState<ReferencePowertrain | "">("");
   const [year, setYear] = useState(String(new Date().getFullYear()));
-  const [month, setMonth] = useState(String(new Date().getMonth() + 1));\n  const [manufactureDay, setManufactureDay] = useState("");\n  const [paymentDate, setPaymentDate] = useState(new Date().toISOString().slice(0, 10));\n  const [personalUseCriteriaConfirmed, setPersonalUseCriteriaConfirmed] = useState(false);
+  const [month, setMonth] = useState(String(new Date().getMonth() + 1));
+  const [manufactureDay, setManufactureDay] = useState("");
+  const [paymentDate, setPaymentDate] = useState(new Date().toISOString().slice(0, 10));
+  const [personalUseCriteriaConfirmed, setPersonalUseCriteriaConfirmed] = useState(false);
   const [amount, setAmount] = useState("");
   const [currency, setCurrency] = useState<ImportCurrency>("CNY");
   const [manualP30, setManualP30] = useState("");
@@ -154,7 +158,19 @@ export function ImportCalculatorForm() {
 
   const powertrain = selectedTrim?.powertrainType ?? (manualPowertrain || null);
   const p30Value = Number(manualP30.replace(",", "."));
-  const p30Valid = manualP30.trim() !== "" && Number.isFinite(p30Value) && p30Value > 0;\n  const recyclingFee = useMemo(() => {\n    if (!powertrain) return null;\n    return calculatePersonalUseRecyclingFee({\n      powertrain,\n      p30PowerKw: p30Valid ? p30Value : null,\n      manufactureYear: Number(year),\n      manufactureMonth: Number(month),\n      manufactureDay: manufactureDay.trim() ? Number(manufactureDay) : null,\n      paymentDate,\n      personalUseCriteriaConfirmed,\n    });\n  }, [powertrain, p30Valid, p30Value, year, month, manufactureDay, paymentDate, personalUseCriteriaConfirmed]);
+  const p30Valid = manualP30.trim() !== "" && Number.isFinite(p30Value) && p30Value > 0;
+  const recyclingFee = useMemo(() => {
+    if (!powertrain) return null;
+    return calculatePersonalUseRecyclingFee({
+      powertrain,
+      p30PowerKw: p30Valid ? p30Value : null,
+      manufactureYear: Number(year),
+      manufactureMonth: Number(month),
+      manufactureDay: manufactureDay.trim() ? Number(manufactureDay) : null,
+      paymentDate,
+      personalUseCriteriaConfirmed,
+    });
+  }, [powertrain, p30Valid, p30Value, year, month, manufactureDay, paymentDate, personalUseCriteriaConfirmed]);
 
   return (
     <div className="mt-8 grid gap-6 lg:grid-cols-[minmax(0,1.2fr)_minmax(300px,0.8fr)]">
@@ -316,7 +332,7 @@ export function ImportCalculatorForm() {
           )}
           <h3 className="mt-6 text-sm font-semibold text-ink">Остальные платежи</h3>
           <p className="mt-2 text-sm text-ink-soft">
-            Сейчас доступен пересчёт цены в рубли. Таможенные платежи и утильсбор не показываются как готовые суммы, пока не загружены и не проверены правила для выбранного типа силовой установки и даты ввоза.
+            Пересчёт цены в рубли и расчёт утильсбора для BEV/EREV на 2026 год доступны отдельно. Таможенные пошлины, сбор за таможенные операции и логистика пока не включены.
           </p>
           {!selectedTrim && (
             <p className="mt-3 text-xs text-ink-soft">Комплектация не найдена в справочнике — характеристики необходимо подтвердить вручную.</p>
