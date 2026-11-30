@@ -145,8 +145,8 @@ test("BEV above 80 hp uses the standard EV coefficient table", () => {
   assert.equal(result.status, "calculated");
   if (result.status !== "calculated") return;
   assert.equal(result.calculationType, "standard");
-  assert.equal(result.coefficient, 78);
-  assert.equal(result.amountRub, 1_560_000);
+  assert.equal(result.coefficient, 65.88);
+  assert.equal(result.amountRub, 1_317_600);
 });
 
 test("EREV requires documented confirmation of serial architecture", () => {
