@@ -569,7 +569,7 @@ export function ImportCalculatorForm() {
                     </div>
                     <p className="mt-1 text-ink">{title || "Автомобиль не указан"}</p>
                     <p className="mt-1 text-ink-soft">
-                      {purchase?.amount ?? "Цена не указана"} {purchase?.currency ?? ""} · {rub === null ? "—" : `${new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 0 }).format(rub)} ₽`}
+                      {String(purchase?.amount ?? "Цена не указана")} {String(purchase?.currency ?? "")} · {rub === null ? "—" : `${new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 0 }).format(rub)} ₽`}
                     </p>
                     <p className="mt-1 text-ink-soft">
                       Курс ЦБ от {new Date(item.currencySnapshot.rateDate).toLocaleDateString("ru-RU")} · снимок сохранён
