@@ -213,6 +213,8 @@ export function ImportCalculatorForm() {
           brand: brandName.trim(),
           model: modelName.trim(),
           trim: trimName.trim(),
+          referenceTrimId: verifiedTrim?.id ?? null,
+          referenceDataStatus: selectedTrim?.dataStatus ?? "manual",
           productionYear: Number(year),
           productionMonth: month ? Number(month) : null,
           productionDay: manufactureDay.trim() ? Number(manufactureDay) : null,
@@ -545,7 +547,7 @@ export function ImportCalculatorForm() {
           <label className={labelClass}>
             Суммарная максимальная 30-минутная мощность тяговых электродвигателей, кВт
             <input className={inputClass} inputMode="decimal" value={manualP30}
-              onChange={(event) => setManualP30(event.target.value)} placeholder="Только подтверждённое значение" />
+              onChange={(event) => setManualP30(event.target.value)} placeholder={verifiedTrim?.motorPowerP30Kw ? `Из проверенного справочника: ${verifiedTrim.motorPowerP30Kw} кВт` : "Только подтверждённое значение"} />
             <span className="mt-1 block text-xs text-ink-soft">
               Для нескольких тяговых электродвигателей укажи суммарную P30. Не заменяй её пиковой мощностью; приложи источник из документов на автомобиль.
             </span>
@@ -553,7 +555,7 @@ export function ImportCalculatorForm() {
           <label className={labelClass}>
             Объём ДВС, см³ (если есть)
             <input className={inputClass} type="number" min="1" value={engineDisplacementCc}
-              onChange={(event) => setEngineDisplacementCc(event.target.value)} placeholder="Например, 1498" />
+              onChange={(event) => setEngineDisplacementCc(event.target.value)} placeholder={verifiedTrim?.engineDisplacementCc ? `Из проверенного справочника: ${verifiedTrim.engineDisplacementCc} см³` : "Например, 1498"} />
           </label>
           <label className={labelClass}>
             Мощность ДВС, кВт (если есть)
