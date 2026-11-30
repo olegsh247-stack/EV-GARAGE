@@ -13,6 +13,7 @@ export function classifyCustomsAge(
   manufactureYear: number,
   manufactureMonth: number,
   declarationDateInput: string,
+  manufactureDay?: number | null,
 ): CustomsAgeClassification {
   if (
     !Number.isInteger(manufactureYear) || manufactureYear < 1900 || manufactureYear > 2200 ||
@@ -36,14 +37,24 @@ export function classifyCustomsAge(
     return { status: "blocked", reason: "Укажи корректную предполагаемую дату таможенного оформления." };
   }
 
-  const manufactureTimestamp = Date.UTC(manufactureYear, manufactureMonth - 1, 15);
+  const effectiveManufactureDay = manufactureDay ?? 15;
+  const manufactureDateValue = new Date(Date.UTC(manufactureYear, manufactureMonth - 1, effectiveManufactureDay));
+  if (
+    !Number.isInteger(effectiveManufactureDay) ||
+    manufactureDateValue.getUTCFullYear() !== manufactureYear ||
+    manufactureDateValue.getUTCMonth() !== manufactureMonth - 1 ||
+    manufactureDateValue.getUTCDate() !== effectiveManufactureDay
+  ) {
+    return { status: "blocked", reason: "Укажи корректный день изготовления автомобиля." };
+  }
+  const manufactureTimestamp = manufactureDateValue.getTime();
   if (declarationTimestamp < manufactureTimestamp) {
     return { status: "blocked", reason: "Дата таможенного оформления раньше установленного момента выпуска автомобиля." };
   }
 
-  const threeYearAnniversary = Date.UTC(manufactureYear + 3, manufactureMonth - 1, 15);
-  const fiveYearAnniversary = Date.UTC(manufactureYear + 5, manufactureMonth - 1, 15);
-  const manufactureDate = `15.${String(manufactureMonth).padStart(2, "0")}.${manufactureYear}`;
+  const threeYearAnniversary = Date.UTC(manufactureYear + 3, manufactureMonth - 1, effectiveManufactureDay);
+  const fiveYearAnniversary = Date.UTC(manufactureYear + 5, manufactureMonth - 1, effectiveManufactureDay);
+  const manufactureDate = `${String(effectiveManufactureDay).padStart(2, "0")}.${String(manufactureMonth).padStart(2, "0")}.${manufactureYear}`;
 
   if (declarationTimestamp <= threeYearAnniversary) {
     return { status: "calculated", category: "up_to_3_years", label: "До 3 лет включительно", manufactureDate };
