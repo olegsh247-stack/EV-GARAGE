@@ -588,7 +588,7 @@ export function ImportCalculatorForm() {
 
       <section className="rounded-2xl border border-line bg-white p-5 sm:p-7">
         <h2 className="font-display text-lg font-semibold text-ink">Цена автомобиля</h2>
-        <p className="mt-1 text-sm text-ink-soft">Укажи цену продавца и валюту платежа.</p>
+        <p className="mt-1 text-sm text-ink-soft">Укажи цену автомобиля по инвойсу или договору. Доставку и страхование внеси отдельно в логистику.</p>
         <label className={`${labelClass} mt-6`}>
           Цена
           <input className={inputClass} type="number" min="0" step="any" value={amount}
@@ -663,6 +663,9 @@ export function ImportCalculatorForm() {
           )}
           <p className="mt-2 text-xs leading-5 text-ink-soft">
             Это предварительная классификация по введённым данным. Таможенный орган устанавливает дату изготовления по регистрационным документам и сведениям изготовителя.
+          </p>
+          <p className="mt-2 text-xs leading-5 text-ink-soft">
+            Расчёт исходит из документально подтверждённой цены покупки. Таможенный орган вправе определить другую стоимость, если документы отсутствуют, автомобиль нельзя идентифицировать или заявленная цена вызывает обоснованные сомнения.
           </p>
           <h3 className="mt-6 text-sm font-semibold text-ink">Таможенные платежи · РФ</h3>
           {customsPayment.status === "calculated" ? (
