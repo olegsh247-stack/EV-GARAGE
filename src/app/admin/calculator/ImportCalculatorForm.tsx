@@ -693,9 +693,11 @@ export function ImportCalculatorForm() {
           ) : (
             <p className="mt-3 rounded-lg bg-amber-50 p-3 text-xs leading-5 text-amber-800">{customsPayment.reason}</p>
           )}
-          <ul className="mt-3 space-y-1 text-[11px] leading-4 text-ink-soft">
-            {customsPayment.legalBasis.map((basis) => <li key={basis}>• {basis}</li>)}
-          </ul>
+          {customsPayment.status === "calculated" && (
+            <ul className="mt-3 space-y-1 text-[11px] leading-4 text-ink-soft">
+              {customsPayment.legalBasis.map((basis) => <li key={basis}>• {basis}</li>)}
+            </ul>
+          )}
           <h3 className="mt-6 text-sm font-semibold text-ink">Логистика</h3>
           <p className="mt-2 text-sm text-ink-soft">
             {typeof logisticsRub === "number" ? `${new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 0 }).format(logisticsRub)} ₽` : "Для пересчёта логистики сначала получи актуальные курсы ЦБ."}
