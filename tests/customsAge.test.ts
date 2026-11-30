@@ -4,7 +4,7 @@ import { classifyCustomsAge } from "../src/lib/import-calculator/customsAge.ts";
 
 function category(year: number, month: number | null, declaration: string, day?: number | null) {
   const result = classifyCustomsAge(year, month, declaration, day);
-  assert.equal(result.status, "calculated", JSON.stringify(result));
+  if (result.status !== "calculated") throw new Error(JSON.stringify(result));
   return result.category;
 }
 
