@@ -35,8 +35,38 @@ function parseCbrDailyXml(xml: string): { rateDate: string; rates: Record<Import
   return { rateDate, rates };
 }
 
-export async function getImportCurrencyRates(): Promise<CurrencyRates> {
-  const response = await fetch(CBR_DAILY_URL, {
+function getMoscowDate(): string {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Europe/Moscow",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(new Date());
+  const values = Object.fromEntries(parts.map((part) => [part.type, part.value]));
+  return `${values.year}-${values.month}-${values.day}`;
+}
+
+function toCbrDateRequest(isoDate: string): string {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(isoDate);
+  if (!match) throw new Error("A valid customs declaration date is required for the CBR rate");
+  const [, year, month, day] = match;
+  const parsed = new Date(Date.UTC(Number(year), Number(month) - 1, Number(day)));
+  if (
+    parsed.getUTCFullYear() !== Number(year) ||
+    parsed.getUTCMonth() !== Number(month) - 1 ||
+    parsed.getUTCDate() !== Number(day)
+  ) {
+    throw new Error("A valid customs declaration date is required for the CBR rate");
+  }
+  return `${day}/${month}/${year}`;
+}
+
+export async function getImportCurrencyRates(requestedDate?: string): Promise<CurrencyRates> {
+  const isEstimate = Boolean(requestedDate && requestedDate > getMoscowDate());
+  const requestUrl = requestedDate && !isEstimate
+    ? `${CBR_DAILY_URL}?date_req=${encodeURIComponent(toCbrDateRequest(requestedDate))}`
+    : CBR_DAILY_URL;
+  const response = await fetch(requestUrl, {
     cache: "no-store",
     headers: { Accept: "application/xml, text/xml" },
   });
@@ -61,7 +91,9 @@ export async function getImportCurrencyRates(): Promise<CurrencyRates> {
   return {
     rateDate: data.rateDate,
     fetchedAt: new Date().toISOString(),
-    source: CBR_DAILY_URL,
+    source: requestUrl,
+    requestedDate: requestedDate ?? null,
+    isEstimate,
     rates,
   };
 }
