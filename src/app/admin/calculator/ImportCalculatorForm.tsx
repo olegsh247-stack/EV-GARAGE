@@ -456,7 +456,7 @@ export function ImportCalculatorForm() {
           <label className={labelClass}>
             Марка
             <input className={inputClass} list="calculator-brands" value={brandName}
-              onChange={(event) => { setBrandName(event.target.value); setModelName(""); setTrimName(""); }}
+              onChange={(event) => { setBrandName(event.target.value); setModelName(""); setTrimName(""); setErevSerialConfirmed(false); }}
               placeholder="Например, Zeekr" />
             <datalist id="calculator-brands">
               {brands.map((item) => <option key={item.id} value={item.name} />)}
@@ -465,7 +465,7 @@ export function ImportCalculatorForm() {
           <label className={labelClass}>
             Модель
             <input className={inputClass} list="calculator-models" value={modelName}
-              onChange={(event) => { setModelName(event.target.value); setTrimName(""); }}
+              onChange={(event) => { setModelName(event.target.value); setTrimName(""); setErevSerialConfirmed(false); }}
               placeholder="Например, 001" />
             <datalist id="calculator-models">
               {models.map((item) => <option key={item.id} value={item.name} />)}
@@ -474,7 +474,7 @@ export function ImportCalculatorForm() {
           <label className={`${labelClass} sm:col-span-2`}>
             Комплектация
             <input className={inputClass} list="calculator-trims" value={trimName}
-              onChange={(event) => setTrimName(event.target.value)}
+              onChange={(event) => { setTrimName(event.target.value); setErevSerialConfirmed(false); }}
               placeholder="Выбери вариант или введи вручную" />
             <datalist id="calculator-trims">
               {trims.map((item) => <option key={item.id} value={item.name} />)}
@@ -502,7 +502,7 @@ export function ImportCalculatorForm() {
             Тип силовой установки
             <select className={inputClass} value={powertrain ?? ""}
               disabled={Boolean(selectedTrim)}
-              onChange={(event) => setManualPowertrain(event.target.value as ReferencePowertrain | "")}>
+              onChange={(event) => { setManualPowertrain(event.target.value as ReferencePowertrain | ""); setErevSerialConfirmed(false); }}>
               <option value="">Выбери тип</option>
               {(Object.keys(powertrainLabels) as ReferencePowertrain[]).map((type) =>
                 <option key={type} value={type}>{powertrainLabels[type]}</option>
