@@ -695,6 +695,9 @@ export function ImportCalculatorForm() {
           <p className="mt-2 text-xs leading-5 text-ink-soft">
             Расчёт исходит из документально подтверждённой цены покупки. Таможенный орган вправе определить другую стоимость, если документы отсутствуют, автомобиль нельзя идентифицировать или заявленная цена вызывает обоснованные сомнения.
           </p>
+          <p className="mt-2 text-xs leading-5 text-ink-soft">
+            Модель предполагает, что таможенный орган признаёт автомобиль транспортным средством для личного пользования. Для коммерческого ввоза применяются другие правила.
+          </p>
           <h3 className="mt-6 text-sm font-semibold text-ink">Таможенные платежи · РФ</h3>
           {customsPayment.status === "calculated" ? (
             <div className="mt-3 rounded-xl border border-line bg-surface p-4">
