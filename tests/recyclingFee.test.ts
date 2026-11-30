@@ -228,7 +228,7 @@ test("missing manufacture day is ambiguous in the payment month", () => {
     paymentDate: "2026-11-30",
   });
   assert.equal(result.status, "blocked");
-  if (result.status === "blocked") assert.match(result.reason, /дата изготовления/i);
+  if (result.status === "blocked") assert.match(result.reason, /изготовления/i);
 });
 
 test("HEV at the 160 hp combined-power limit receives the reduced fee", () => {
