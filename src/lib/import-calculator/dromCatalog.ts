@@ -100,6 +100,8 @@ export function parseDromVariants(html: string): DromCatalogVariant[] {
     const rowEnd = rowEndCandidate >= 0 ? rowEndCandidate : Math.min(html.length, anchorIndex + 1200);
     const rowText = cleanText(html.slice(rowStart, rowEnd));
     const periodMatch = rowText.match(/(\d{2}\.\d{4}\s*[-–]\s*(?:\d{2}\.\d{4}|н\.\s*в\.|по настоящее время))/i);
+    const previousRows = [...html.slice(0, anchorIndex).matchAll(/<tr\b[\s\S]*?<\/tr>/gi)].slice(-8).reverse();
+    const engineGroup = previousRows.map((row) => cleanText(row[0])).find((text) => /\d(?:[.,]\d)?\s*л/i.test(text) && /\d{2,3}\s*л\.?\s*с/i.test(text));
     const engineMatch = rowText.match(/\b([A-Z][A-Z0-9-]{4,})\b/);
     variants.push({
       id: pathname.split("/").filter(Boolean).at(-1) ?? url,
@@ -160,10 +162,7 @@ export async function searchDromCatalog(
   const sourceUrl = `${DROM_ORIGIN}/catalog/${slug(cleanBrand)}/${slug(cleanModel)}/${year}/`;
   const yearHtml = await fetchDromPage(sourceUrl);
   const title = cleanText(yearHtml.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/i)?.[1] ?? "");
-  if (!title.toLowerCase().includes(cleanModel.toLowerCase()) &&
-      !title.toLowerCase().includes(cleanBrand.toLowerCase())) {
-    throw new Error("Не удалось подтвердить, что найденная страница Drom относится к указанной модели.");
-  }
+  if (!title) throw new Error("Drom.ru не вернул заголовок страницы каталога.");
 
   const generationLinks = parseGenerationLinks(yearHtml);
   const variants = parseDromVariants(yearHtml);
@@ -178,19 +177,22 @@ export async function searchDromCatalog(
       }))
     : [{ generation: { url: sourceUrl, label: title || `${cleanBrand} ${cleanModel} ${year}` }, photoUrl: extractDromPhoto(yearHtml), variants: parseDromVariants(yearHtml) }];
 
-  const yearSummary = cleanText(yearHtml.match(/<p\b[^>]*>([\s\S]*?)<\/p>/i)?.[1] ?? "");
   const matchedVariants = variants.filter((variant) => {
     if (!variant.period) return true;
     const years = [...variant.period.matchAll(/\d{4}/g)].map((item) => Number(item[0]));
     return years.length === 0 || (years[0] <= year && (years.length < 2 || years[1] >= year));
   });
 
-  const generations = generationPages.map(({ generation, photoUrl }, index) => ({
+  const generations = generationPages.map(({ generation, photoUrl, variants: generationVariants }, index) => ({
     id: `drom-generation-${index + 1}`,
     label: generation.label,
     url: generation.url,
     photoUrl,
-    variants: matchedVariants,
+    variants: (generationVariants.length ? generationVariants : matchedVariants).filter((variant) => {
+      if (!variant.period) return true;
+      const years = [...variant.period.matchAll(/\d{4}/g)].map((item) => Number(item[0]));
+      return years.length === 0 || (years[0] <= year && (years.length < 2 || years[1] >= year));
+    }),
   }));
 
   if (generations.length === 0 || generations.every((generation) => generation.variants.length === 0)) {
