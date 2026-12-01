@@ -1,5 +1,4 @@
-import type { ImportCurrency, ReferencePowertrain } from "./types";
-import type { CurrencyRates } from "./types";
+import type { CurrencyRates, ImportCurrency, ReferencePowertrain } from "./types";
 
 type SnapshotObject = Record<string, unknown>;
 
