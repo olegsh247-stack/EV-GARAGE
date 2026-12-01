@@ -20,8 +20,15 @@ type ModelRow = {
   name: string;
   generation: string | null;
   model_code: string | null;
+  body_style: string | null;
+  facelift: string | null;
+  market: string | null;
   production_year_from: number | null;
+  production_month_from: number | null;
   production_year_to: number | null;
+  production_month_to: number | null;
+  photo_url: string | null;
+  catalog_url: string | null;
 };
 
 type TrimRow = {
@@ -71,8 +78,15 @@ function mapModel(row: ModelRow): VehicleReferenceModel {
     name: row.name,
     generation: row.generation,
     modelCode: row.model_code,
+    bodyStyle: row.body_style,
+    facelift: row.facelift,
+    market: row.market,
     productionYearFrom: row.production_year_from,
+    productionMonthFrom: row.production_month_from,
     productionYearTo: row.production_year_to,
+    productionMonthTo: row.production_month_to,
+    photoUrl: row.photo_url,
+    catalogUrl: row.catalog_url,
   };
 }
 
@@ -127,7 +141,9 @@ export async function searchReferenceModels(
   const safeLimit = Math.min(Math.max(Math.trunc(limit), 1), 50);
   const result = await query<ModelRow>(
     `SELECT m.id, m.brand_id, b.name AS brand_name, m.name, m.generation,
-            m.model_code, m.production_year_from, m.production_year_to
+            m.model_code, m.body_style, m.facelift, m.market,
+            m.production_year_from, m.production_month_from,
+            m.production_year_to, m.production_month_to, m.photo_url, m.catalog_url
      FROM vehicle_reference_models m
      JOIN vehicle_reference_brands b ON b.id = m.brand_id
      WHERE ($1 = '' OR m.name ILIKE '%' || $1 || '%'
