@@ -217,6 +217,8 @@ export function ImportCalculatorForm() {
         vehicle: {
           brand: brandName.trim(),
           model: modelName.trim(),
+          generation: selectedModel?.generation ?? null,
+          modelCode: selectedModel?.modelCode ?? null,
           trim: trimName.trim(),
           referenceTrimId: verifiedTrim?.id ?? null,
           referenceDataStatus: selectedTrim?.dataStatus ?? "manual",
@@ -392,6 +394,7 @@ export function ImportCalculatorForm() {
         body: JSON.stringify({
           brand: brandName,
           model: modelName,
+          generation: selectedModel?.generation ?? null,
           trim: trimName,
           productionYear: Number(year),
           productionMonth: month ? Number(month) : null,
@@ -531,7 +534,7 @@ export function ImportCalculatorForm() {
           <label className={labelClass}>
             Год выпуска
             <input className={inputClass} type="number" min="1990" max="2200" value={year}
-              onChange={(event) => { setYear(event.target.value); setSelectedModelId(null); setTrimName(""); resetVehicleInputs(); }} />
+              onChange={(event) => { const nextYear = event.target.value; setSelectedModelId(null); setTrimName(""); resetVehicleInputs(); setYear(nextYear); }} />
           </label>
           {modelCandidates.length > 1 && (
             <label className={labelClass}>
