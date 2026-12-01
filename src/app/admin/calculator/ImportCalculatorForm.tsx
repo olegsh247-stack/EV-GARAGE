@@ -59,6 +59,7 @@ export function ImportCalculatorForm() {
   const [brandName, setBrandName] = useState("");
   const [modelName, setModelName] = useState("");
   const [trimName, setTrimName] = useState("");
+  const [selectedModelId, setSelectedModelId] = useState<number | null>(null);
   const [brands, setBrands] = useState<VehicleReferenceBrand[]>([]);
   const [models, setModels] = useState<VehicleReferenceModel[]>([]);
   const [trims, setTrims] = useState<VehicleReferenceTrim[]>([]);
@@ -318,7 +319,10 @@ export function ImportCalculatorForm() {
     fetch(`/api/admin/calculator/vehicles?${params}`)
       .then((response) => response.ok ? response.json() : Promise.reject(new Error("Не удалось загрузить модели")))
       .then((data: { models: VehicleReferenceModel[] }) => {
-        if (active) setModels(data.models ?? []);
+        if (active) {
+          setModels(data.models ?? []);
+          setSelectedModelId(null);
+        }
       })
       .catch(() => {
         if (active) setModels([]);
@@ -328,15 +332,31 @@ export function ImportCalculatorForm() {
     };
   }, [modelName, selectedBrand]);
 
-  const selectedModel = useMemo(
-    () => models.find((item) =>
-      item.name.toLowerCase() === modelName.trim().toLowerCase() &&
-      (!selectedBrand || item.brandId === selectedBrand.id),
-    ) ?? null,
-    [models, modelName, selectedBrand],
-  );
+  const modelCandidates = useMemo(() => models.filter((item) => {
+    const matchesName = item.name.toLowerCase() === modelName.trim().toLowerCase();
+    const matchesBrand = !selectedBrand || item.brandId === selectedBrand.id;
+    const productionYear = Number(year);
+    const matchesYear = Number.isInteger(productionYear) &&
+      (item.productionYearFrom === null || productionYear >= item.productionYearFrom) &&
+      (item.productionYearTo === null || productionYear <= item.productionYearTo);
+    return matchesName && matchesBrand && matchesYear;
+  }), [models, modelName, selectedBrand, year]);
 
-  const selectedTrim = trims.find((item) =>
+  const selectedModel = useMemo(() => {
+    if (selectedModelId !== null) return modelCandidates.find((item) => item.id === selectedModelId) ?? null;
+    return modelCandidates.length === 1 ? modelCandidates[0] : null;
+  }, [modelCandidates, selectedModelId]);
+
+  const trimCandidates = useMemo(() => trims.filter((item) => {
+    const productionYear = Number(year);
+    return Number.isInteger(productionYear) &&
+      (item.productionYearFrom === null || productionYear > item.productionYearFrom ||
+        (productionYear === item.productionYearFrom && (item.productionMonthFrom === null || Number(month || 1) >= item.productionMonthFrom))) &&
+      (item.productionYearTo === null || productionYear < item.productionYearTo ||
+        (productionYear === item.productionYearTo && (item.productionMonthTo === null || Number(month || 12) <= item.productionMonthTo)));
+  }), [trims, year, month]);
+
+  const selectedTrim = trimCandidates.find((item) =>
     item.name.toLowerCase() === trimName.trim().toLowerCase() &&
     (!selectedModel || item.modelId === selectedModel.id),
   ) ?? null;
@@ -493,7 +513,7 @@ export function ImportCalculatorForm() {
           <label className={labelClass}>
             Марка
             <input className={inputClass} list="calculator-brands" value={brandName}
-              onChange={(event) => { setBrandName(event.target.value); setModelName(""); setTrimName(""); resetVehicleInputs(); }}
+              onChange={(event) => { setBrandName(event.target.value); setModelName(""); setSelectedModelId(null); setTrimName(""); resetVehicleInputs(); }}
               placeholder="Например, Zeekr" />
             <datalist id="calculator-brands">
               {brands.map((item) => <option key={item.id} value={item.name} />)}
@@ -502,25 +522,47 @@ export function ImportCalculatorForm() {
           <label className={labelClass}>
             Модель
             <input className={inputClass} list="calculator-models" value={modelName}
-              onChange={(event) => { setModelName(event.target.value); setTrimName(""); resetVehicleInputs(); }}
+              onChange={(event) => { setModelName(event.target.value); setSelectedModelId(null); setTrimName(""); resetVehicleInputs(); }}
               placeholder="Например, 001" />
             <datalist id="calculator-models">
-              {models.map((item) => <option key={item.id} value={item.name} />)}
+              {[...new Set(models.map((item) => item.name))].map((name) => <option key={name} value={name} />)}
             </datalist>
           </label>
+          <label className={labelClass}>
+            Год выпуска
+            <input className={inputClass} type="number" min="1990" max="2200" value={year}
+              onChange={(event) => { setYear(event.target.value); setSelectedModelId(null); setTrimName(""); resetVehicleInputs(); }} />
+          </label>
+          {modelCandidates.length > 1 && (
+            <label className={labelClass}>
+              Поколение / кузов / рестайлинг
+              <select className={inputClass} value={selectedModelId ?? ""}
+                onChange={(event) => { setSelectedModelId(Number(event.target.value)); setTrimName(""); resetVehicleInputs(); }}>
+                <option value="">Выбери вариант</option>
+                {modelCandidates.map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {[item.generation, item.modelCode].filter(Boolean).join(" · ") || "Поколение не указано"}
+                    {item.productionYearFrom || item.productionYearTo
+                      ? " (" + (item.productionYearFrom ?? "…") + "–" + (item.productionYearTo ?? "…") + ")"
+                      : ""}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          {selectedModel && modelCandidates.length === 1 && (
+            <p className="sm:col-span-2 rounded-lg bg-surface px-3 py-2 text-xs text-ink-soft">
+              Поколение: {[selectedModel.generation, selectedModel.modelCode].filter(Boolean).join(" · ") || "не указано"}.
+            </p>
+          )}
           <label className={`${labelClass} sm:col-span-2`}>
             Комплектация
             <input className={inputClass} list="calculator-trims" value={trimName}
               onChange={(event) => { setTrimName(event.target.value); resetVehicleInputs(); }}
               placeholder="Выбери вариант или введи вручную" />
             <datalist id="calculator-trims">
-              {trims.map((item) => <option key={item.id} value={item.name} />)}
+              {trimCandidates.filter((item) => !selectedModel || item.modelId === selectedModel.id).map((item) => <option key={item.id} value={item.name} />)}
             </datalist>
-          </label>
-          <label className={labelClass}>
-            Год выпуска
-            <input className={inputClass} type="number" min="1990" max="2200" value={year}
-              onChange={(event) => setYear(event.target.value)} />
           </label>
           <label className={labelClass}>
             Месяц выпуска
