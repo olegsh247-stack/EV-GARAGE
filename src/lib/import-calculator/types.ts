@@ -19,8 +19,15 @@ export type VehicleReferenceModel = {
   name: string;
   generation: string | null;
   modelCode: string | null;
+  bodyStyle: string | null;
+  facelift: string | null;
+  market: string | null;
   productionYearFrom: number | null;
+  productionMonthFrom: number | null;
   productionYearTo: number | null;
+  productionMonthTo: number | null;
+  photoUrl: string | null;
+  catalogUrl: string | null;
 };
 
 export type VehicleReferenceTrim = {
