@@ -73,7 +73,6 @@ export function ImportCalculatorForm() {
   const [manufactureDay, setManufactureDay] = useState("");
   const [customsDeclarationDate, setCustomsDeclarationDate] = useState(() => localDateInputValue());
   const [paymentDate, setPaymentDate] = useState(() => localDateInputValue());
-  const [personalUseCriteriaConfirmed, setPersonalUseCriteriaConfirmed] = useState(false);
   const [amount, setAmount] = useState("");
   const [currency, setCurrency] = useState<ImportCurrency>("CNY");
   const [logisticsAmount, setLogisticsAmount] = useState("1000");
@@ -263,7 +262,6 @@ export function ImportCalculatorForm() {
           currency: logisticsCurrency,
         },
         dates: { customsDeclarationDate, recyclingFeePaymentDate: paymentDate },
-        personalUseCriteriaConfirmed,
       };
       const currencySnapshot = { current: data, customs: customsRateData };
       const resultSnapshot = {
@@ -408,7 +406,6 @@ export function ImportCalculatorForm() {
     setManufactureDay(restored.manufactureDay);
     setManualPowertrain(restored.manualPowertrain);
     setErevSerialConfirmed(restored.erevSerialConfirmed);
-    setPersonalUseCriteriaConfirmed(restored.personalUseCriteriaConfirmed);
     setAmount(restored.amount);
     setCurrency(restored.currency);
     setLogisticsAmount(restored.logisticsAmount);
@@ -534,7 +531,6 @@ export function ImportCalculatorForm() {
           manufactureMonth: Number(month),
           manufactureDay: manufactureDay.trim() ? Number(manufactureDay) : null,
           paymentDate,
-          personalUseCriteriaConfirmed,
           erevSerialConfirmed,
         });
  
@@ -622,8 +618,8 @@ export function ImportCalculatorForm() {
                   return (
                     <div key={item.id} className={`overflow-hidden rounded-xl border transition-colors ${isSelected ? "border-charge bg-charge/5" : "border-line bg-white"}`}>
                       <button type="button" aria-pressed={isSelected}
-                        onClick={() => { setSelectedModelId(item.id); setModelChoiceConfirmed(false); setTrimName(""); resetVehicleInputs(); }}
-                        className="flex w-full flex-col text-left sm:flex-row">
+                        onClick={() => { setSelectedModelId(item.id); setModelChoiceConfirmed(true); setTrimName(""); resetVehicleInputs(); }}
+                        className="flex w-full cursor-pointer flex-col text-left outline-none transition-opacity hover:opacity-90 focus-visible:ring-2 focus-visible:ring-charge focus-visible:ring-inset sm:flex-row">
                         {photoAvailable ? (
                           <div role="img" aria-label={`${item.brandName} ${item.name} ${item.generation ?? ""}`}
                             className="h-36 w-full shrink-0 bg-cover bg-center sm:h-auto sm:w-44"
@@ -657,12 +653,6 @@ export function ImportCalculatorForm() {
                   );
                 })}
               </div>
-              {selectedModel && !modelChoiceConfirmed && (
-                <button type="button" onClick={() => setModelChoiceConfirmed(true)}
-                  className="rounded-lg bg-charge px-4 py-2.5 text-sm font-semibold text-white hover:opacity-90">
-                  Продолжить с выбранным вариантом
-                </button>
-              )}
             </div>
           )}
           {selectedModel && (!requiresModelChoice || modelChoiceConfirmed) && (
@@ -932,11 +922,6 @@ export function ImportCalculatorForm() {
             <p className="mt-2 text-xs text-ink-soft">Общая стоимость появится после успешного расчёта таможенных платежей.</p>
           )}
           <h3 className="mt-6 text-sm font-semibold text-ink">Утилизационный сбор · РФ · 2026</h3>
-          <label className="mt-3 flex items-start gap-2 text-xs leading-5 text-ink-soft">
-            <input type="checkbox" className="mt-0.5" checked={personalUseCriteriaConfirmed}
-              onChange={(event) => setPersonalUseCriteriaConfirmed(event.target.checked)} />
-            Подтверждаю условия примечания 7 к Постановлению № 1291: заявляю автомобиль для личного пользования, обязуюсь зарегистрировать его на себя в течение 12 месяцев, а таможенные платежи будут уплачены по единым ставкам либо как совокупный таможенный платёж (или выполняется применимое исключение из примечания 7).
-          </label>
           <p className="mt-2 text-xs leading-5 text-ink-soft">
             Льготная сумма применяется только при одновременном выполнении условий личного ввоза. Для ДВС и не последовательных гибридов дополнительно действуют пределы 3 000 см³ и 160 л. с.; для BEV/EREV — 80 л. с. по P30.
           </p>
@@ -966,7 +951,7 @@ export function ImportCalculatorForm() {
           ) : recyclingFee?.status === "blocked" ? (
             <p className="mt-3 rounded-lg bg-amber-50 p-3 text-xs leading-5 text-amber-800">{recyclingFee.reason}</p>
           ) : (
-            <p className="mt-3 text-xs text-ink-soft">Выбери силовую установку, укажи мощность и подтверди условия личного ввоза.</p>
+            <p className="mt-3 text-xs text-ink-soft">Выбери силовую установку и укажи необходимые технические характеристики.</p>
           )}
           <p className="mt-4 text-xs leading-5 text-ink-soft">
             Утилизационный сбор рассчитывается отдельно от таможенных платежей. В общей стоимости он учитывается только при успешном расчёте; если не хватает документальных характеристик или подтверждения условий личного ввоза, итог остаётся неполным.
