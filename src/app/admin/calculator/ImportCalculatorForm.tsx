@@ -65,7 +65,12 @@ export function ImportCalculatorForm() {
   const [modelChoiceConfirmed, setModelChoiceConfirmed] = useState(false);
   const [brands, setBrands] = useState<VehicleReferenceBrand[]>([]);
   const [models, setModels] = useState<VehicleReferenceModel[]>([]);
-  const [trims, setTrims] = useState<VehicleReferenceTrim[]>([]);\n  const [dromCatalog, setDromCatalog] = useState<DromCatalogResult | null>(null);\n  const [dromLoading, setDromLoading] = useState(false);\n  const [dromError, setDromError] = useState("");\n  const [selectedDromGenerationId, setSelectedDromGenerationId] = useState<string | null>(null);\n  const [selectedDromVariantId, setSelectedDromVariantId] = useState<string | null>(null);
+  const [trims, setTrims] = useState<VehicleReferenceTrim[]>([]);
+  const [dromCatalog, setDromCatalog] = useState<DromCatalogResult | null>(null);
+  const [dromLoading, setDromLoading] = useState(false);
+  const [dromError, setDromError] = useState("");
+  const [selectedDromGenerationId, setSelectedDromGenerationId] = useState<string | null>(null);
+  const [selectedDromVariantId, setSelectedDromVariantId] = useState<string | null>(null);
   const [manualPowertrain, setManualPowertrain] = useState<ReferencePowertrain | "">("");
   const [erevSerialConfirmed, setErevSerialConfirmed] = useState(false);
   const [year, setYear] = useState(String(new Date().getFullYear()));
@@ -408,7 +413,8 @@ export function ImportCalculatorForm() {
     modelCandidates,
     selectedModelId,
   );
-  const modelChoicePending = !selectedDromGenerationId && requiresModelChoice && (!selectedModel || !modelChoiceConfirmed);\n  const dromChoicePending = Boolean(dromCatalog && (!selectedDromGenerationId || !selectedDromVariantId));
+  const modelChoicePending = !selectedDromGenerationId && requiresModelChoice && (!selectedModel || !modelChoiceConfirmed);
+  const dromChoicePending = Boolean(dromCatalog && (!selectedDromGenerationId || !selectedDromVariantId));
 
   const trimCandidates = findTrimCandidates(
     trims,
@@ -417,7 +423,10 @@ export function ImportCalculatorForm() {
     selectedModel?.id ?? null,
   );
 
-  const selectedDromGeneration = dromCatalog?.generations.find((item) => item.id === selectedDromGenerationId) ?? null;\n  const selectedDromVariant = selectedDromGeneration?.variants.find((item) => item.id === selectedDromVariantId) ?? null;\n\n  const selectedTrim = trimCandidates.find((item) =>
+  const selectedDromGeneration = dromCatalog?.generations.find((item) => item.id === selectedDromGenerationId) ?? null;
+  const selectedDromVariant = selectedDromGeneration?.variants.find((item) => item.id === selectedDromVariantId) ?? null;
+
+  const selectedTrim = trimCandidates.find((item) =>
     item.name.toLowerCase() === trimName.trim().toLowerCase() &&
     (!selectedModel || item.modelId === selectedModel.id),
   ) ?? null;
@@ -772,7 +781,10 @@ export function ImportCalculatorForm() {
               Вариант: {[selectedModel.generation, selectedModel.modelCode, selectedModel.bodyStyle, selectedModel.facelift].filter(Boolean).join(" · ") || "не указано"}.
             </p>
           )}
-          {dromChoicePending && (\n            <p className="sm:col-span-2 rounded-lg border border-line bg-surface px-3 py-3 text-sm text-ink-soft">Сначала выбери поколение и комплектацию в каталоге Drom. После этого откроются поля для расчёта.</p>\n          )}\n          {modelChoicePending && (
+          {dromChoicePending && (
+            <p className="sm:col-span-2 rounded-lg border border-line bg-surface px-3 py-3 text-sm text-ink-soft">Сначала выбери поколение и комплектацию в каталоге Drom. После этого откроются поля для расчёта.</p>
+          )}
+          {modelChoicePending && (
             <p className="sm:col-span-2 rounded-lg border border-line bg-surface px-3 py-3 text-sm text-ink-soft">
               Сначала выбери один из вариантов выше. До этого комплектация и расчёт недоступны.
             </p>
