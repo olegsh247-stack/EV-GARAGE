@@ -369,7 +369,7 @@ export function ImportCalculatorForm() {
     Number(year),
     month ? Number(month) : null,
     selectedModel?.id ?? null,
-  ), [trims, year, month, selectedModel]);
+  ), [trims, year, month, selectedModel?.id]);
 
   const selectedTrim = trimCandidates.find((item) =>
     item.name.toLowerCase() === trimName.trim().toLowerCase() &&
