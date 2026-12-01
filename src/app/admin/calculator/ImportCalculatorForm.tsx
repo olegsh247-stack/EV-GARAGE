@@ -344,14 +344,21 @@ export function ImportCalculatorForm() {
     const matchesBrand = !selectedBrand || item.brandId === selectedBrand.id;
     const productionYear = Number(year);
     const matchesYear = Number.isInteger(productionYear) &&
-      (item.productionYearFrom === null || productionYear >= item.productionYearFrom) &&
-      (item.productionYearTo === null || productionYear <= item.productionYearTo);
+      (item.productionYearFrom === null || productionYear > item.productionYearFrom ||
+        (productionYear === item.productionYearFrom &&
+          (!month || item.productionMonthFrom === null || Number(month) >= item.productionMonthFrom))) &&
+      (item.productionYearTo === null || productionYear < item.productionYearTo ||
+        (productionYear === item.productionYearTo &&
+          (!month || item.productionMonthTo === null || Number(month) <= item.productionMonthTo)));
     return matchesName && matchesBrand && matchesYear;
   });
 
-  const selectedModel = selectedModelId !== null
+  const selectedModelById = selectedModelId !== null
     ? modelCandidates.find((item) => item.id === selectedModelId) ?? null
-    : modelCandidates.length === 1 ? modelCandidates[0] : null;
+    : null;
+  const selectedModel = selectedModelById ?? (modelCandidates.length === 1 ? modelCandidates[0] : null);
+  const requiresModelChoice = modelCandidates.length > 1;
+  const modelChoicePending = requiresModelChoice && !selectedModel;
 
   const trimCandidates = useMemo(() => trims.filter((item) => {
     const productionYear = Number(year);
@@ -399,6 +406,14 @@ export function ImportCalculatorForm() {
           brand: brandName,
           model: modelName,
           generation: selectedModel?.generation ?? null,
+          modelCode: selectedModel?.modelCode ?? null,
+          bodyStyle: selectedModel?.bodyStyle ?? null,
+          facelift: selectedModel?.facelift ?? null,
+          market: selectedModel?.market ?? null,
+          productionMonthFrom: selectedModel?.productionMonthFrom ?? null,
+          productionMonthTo: selectedModel?.productionMonthTo ?? null,
+          photoUrl: selectedModel?.photoUrl ?? null,
+          catalogUrl: selectedModel?.catalogUrl ?? null,
           trim: trimName,
           productionYear: Number(year),
           productionMonth: month ? Number(month) : null,
@@ -548,28 +563,75 @@ export function ImportCalculatorForm() {
             <input className={inputClass} type="number" min="1990" max="2200" value={year}
               onChange={(event) => { const nextYear = event.target.value; setSelectedModelId(null); setTrimName(""); resetVehicleInputs(); setYear(nextYear); }} />
           </label>
-          {modelCandidates.length > 1 && (
-            <label className={labelClass}>
-              Поколение / кузов / рестайлинг
-              <select className={inputClass} value={selectedModelId ?? ""}
-                onChange={(event) => { setSelectedModelId(Number(event.target.value)); setTrimName(""); resetVehicleInputs(); }}>
-                <option value="">Выбери вариант</option>
-                {modelCandidates.map((item) => (
-                  <option key={item.id} value={item.id}>
-                    {[item.generation, item.modelCode].filter(Boolean).join(" · ") || "Поколение не указано"}
-                    {item.productionYearFrom || item.productionYearTo
-                      ? " (" + (item.productionYearFrom ?? "…") + "–" + (item.productionYearTo ?? "…") + ")"
-                      : ""}
-                  </option>
-                ))}
-              </select>
-            </label>
+          {requiresModelChoice && (
+            <div className="sm:col-span-2 space-y-3">
+              <div>
+                <p className={labelClass}>Выбери поколение и исполнение</p>
+                <p className="mt-1 text-xs text-ink-soft">
+                  Для этого года есть несколько вариантов. Сначала выбери нужный — комплектации и расчёт откроются после выбора.
+                </p>
+              </div>
+              <div className="grid gap-3">
+                {modelCandidates.map((item) => {
+                  const isSelected = selectedModel?.id === item.id;
+                  const photoAvailable = Boolean(item.photoUrl && /^https?:\/\//i.test(item.photoUrl));
+                  const startPeriod = item.productionYearFrom
+                    ? `${item.productionMonthFrom ? months[item.productionMonthFrom - 1] + " " : ""}${item.productionYearFrom}`
+                    : "начало не указано";
+                  const endPeriod = item.productionYearTo
+                    ? `${item.productionMonthTo ? months[item.productionMonthTo - 1] + " " : ""}${item.productionYearTo}`
+                    : "по настоящее время";
+                  return (
+                    <div key={item.id} className={`overflow-hidden rounded-xl border transition-colors ${isSelected ? "border-charge bg-charge/5" : "border-line bg-white"}`}>
+                      <button type="button" aria-pressed={isSelected}
+                        onClick={() => { setSelectedModelId(item.id); setTrimName(""); resetVehicleInputs(); }}
+                        className="flex w-full flex-col text-left sm:flex-row">
+                        {photoAvailable ? (
+                          <div role="img" aria-label={`${item.brandName} ${item.name} ${item.generation ?? ""}`}
+                            className="h-36 w-full shrink-0 bg-cover bg-center sm:h-auto sm:w-44"
+                            style={{ backgroundImage: `url("${item.photoUrl}")` }} />
+                        ) : (
+                          <div className="flex h-24 w-full shrink-0 items-center justify-center bg-surface text-xs text-ink-soft sm:h-auto sm:w-44">
+                            Фото пока не добавлено
+                          </div>
+                        )}
+                        <div className="min-w-0 flex-1 p-4">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <strong className="text-sm text-ink">{[item.generation, item.modelCode].filter(Boolean).join(" · ") || "Поколение не указано"}</strong>
+                            <span className={`rounded-full px-2.5 py-1 text-xs ${isSelected ? "bg-charge text-white" : "bg-surface text-ink-soft"}`}>
+                              {isSelected ? "Выбрано" : "Выбрать"}
+                            </span>
+                          </div>
+                          <p className="mt-2 text-sm text-ink">
+                            {[item.bodyStyle, item.facelift].filter(Boolean).join(" · ") || "Кузов / рестайлинг уточняется"}
+                          </p>
+                          <p className="mt-1 text-xs text-ink-soft">Выпуск: {startPeriod} — {endPeriod}{item.market ? ` · Рынок: ${item.market}` : ""}</p>
+                        </div>
+                      </button>
+                      {item.catalogUrl && (
+                        <div className="border-t border-line px-4 py-2">
+                          <a href={item.catalogUrl} target="_blank" rel="noreferrer" className="text-xs font-medium text-charge underline underline-offset-2">
+                            Открыть карточку в каталоге
+                          </a>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
           )}
-          {selectedModel && modelCandidates.length === 1 && (
+          {selectedModel && !requiresModelChoice && (
             <p className="sm:col-span-2 rounded-lg bg-surface px-3 py-2 text-xs text-ink-soft">
-              Поколение: {[selectedModel.generation, selectedModel.modelCode].filter(Boolean).join(" · ") || "не указано"}.
+              Вариант: {[selectedModel.generation, selectedModel.modelCode, selectedModel.bodyStyle, selectedModel.facelift].filter(Boolean).join(" · ") || "не указано"}.
             </p>
           )}
+          {modelChoicePending && (
+            <p className="sm:col-span-2 rounded-lg border border-line bg-surface px-3 py-3 text-sm text-ink-soft">
+              Сначала выбери один из вариантов выше. До этого комплектация и расчёт недоступны.
+            </p>
+          )}
+          <fieldset disabled={modelChoicePending} className="contents">
           <label className={`${labelClass} sm:col-span-2`}>
             Комплектация
             <input className={inputClass} list="calculator-trims" value={trimName}
@@ -655,6 +717,7 @@ export function ImportCalculatorForm() {
               onChange={(event) => setSourceUrl(event.target.value)}
               placeholder="https://…" />
           </label>
+          </fieldset>
         </div>
 
         {selectedTrim && (
@@ -672,7 +735,7 @@ export function ImportCalculatorForm() {
         )}
 
         <div className="mt-5 border-t border-line pt-5">
-          <button type="button" onClick={saveReferenceVehicle} disabled={savingReference}
+          <button type="button" onClick={saveReferenceVehicle} disabled={savingReference || modelChoicePending}
             className="rounded-full bg-ink px-5 py-3 text-sm font-medium text-white transition-colors hover:bg-deep disabled:opacity-50">
             {savingReference ? "Сохраняю…" : "Сохранить комплектацию в справочник"}
           </button>
@@ -716,7 +779,7 @@ export function ImportCalculatorForm() {
             )}
           </select>
         </label>
-        <button type="button" onClick={refreshRatesAndCalculate} disabled={loadingRates}
+        <button type="button" onClick={refreshRatesAndCalculate} disabled={loadingRates || modelChoicePending}
           className="mt-5 rounded-full bg-charge px-5 py-3 text-sm font-semibold text-white transition-colors hover:opacity-90 disabled:opacity-50">
           {loadingRates ? "Получаю курсы ЦБ…" : "Получить курсы ЦБ и рассчитать платежи"}
         </button>
