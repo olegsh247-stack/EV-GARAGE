@@ -709,9 +709,9 @@ export function ImportCalculatorForm() {
                   })}
                 </div>
               </div>
-            )}}
+            )}
           </div>
-          {requiresModelChoice && !dromCatalog && (
+          {requiresModelChoice && !dromCatalog?.generations.length && (
             <div className="sm:col-span-2 space-y-3">
               <div>
                 <p className={labelClass}>Выбери поколение и исполнение</p>
