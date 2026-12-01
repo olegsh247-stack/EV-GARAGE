@@ -426,7 +426,7 @@ export function ImportCalculatorForm() {
   const selectedDromGeneration = dromCatalog?.generations.find((item) => item.id === selectedDromGenerationId) ?? null;
   const selectedDromVariant = selectedDromGeneration?.variants.find((item) => item.id === selectedDromVariantId) ?? null;
 
-  const selectedTrim = trimCandidates.find((item) =>
+  const selectedTrim = selectedDromVariant ? null : trimCandidates.find((item) =>
     item.name.toLowerCase() === trimName.trim().toLowerCase() &&
     (!selectedModel || item.modelId === selectedModel.id),
   ) ?? null;
