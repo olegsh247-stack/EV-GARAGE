@@ -97,12 +97,11 @@ test("incomplete recycling-fee evidence prevents a complete import total", async
       p30PowerKw: null,
       p30Source: "ПТС",
       engineDisplacementCc: 1_600,
-      icePowerKw: 110,
+      icePowerKw: null,
       manufactureYear: 2023,
       manufactureMonth: 1,
       manufactureDay: 10,
       paymentDate: "2026-11-30",
-      personalUseCriteriaConfirmed: false,
       erevSerialConfirmed: false,
     });
     const recyclingAmount = recycling.status === "calculated" ? recycling.amountRub : null;
