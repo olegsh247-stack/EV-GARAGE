@@ -245,6 +245,7 @@ export function ImportCalculatorForm() {
           p30Estimated: p30IsEstimated,
           p30PeakPowerKw: peakMotorPowerValue,
           p30Source: p30SourceLabel || null,
+          sourceName: sourceName.trim(),
           p30SourceUrl: sourceUrl.trim() || null,
           erevSerialConfirmed,
           engineDisplacementCc: engineDisplacementValue,
