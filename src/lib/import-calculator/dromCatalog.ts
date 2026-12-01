@@ -171,12 +171,12 @@ export async function searchDromCatalog(
     ? await Promise.all(generationLinks.map(async (generation) => {
         try {
           const html = await fetchDromPage(generation.url);
-          return { generation, photoUrl: extractPhoto(html) };
+          return { generation, photoUrl: extractPhoto(html), variants: parseVariants(html) };
         } catch {
-          return { generation, photoUrl: null };
+          return { generation, photoUrl: null, variants: [] as DromCatalogVariant[] };
         }
       }))
-    : [{ generation: { url: sourceUrl, label: title || `${cleanBrand} ${cleanModel} ${year}` }, photoUrl: extractPhoto(yearHtml) }];
+    : [{ generation: { url: sourceUrl, label: title || `${cleanBrand} ${cleanModel} ${year}` }, photoUrl: extractPhoto(yearHtml), variants: parseVariants(yearHtml) }];
 
   const yearSummary = cleanText(yearHtml.match(/<p\b[^>]*>([\s\S]*?)<\/p>/i)?.[1] ?? "");
   const matchedVariants = variants.filter((variant) => {
