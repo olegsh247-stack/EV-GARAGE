@@ -196,7 +196,7 @@ export function ImportCalculatorForm() {
           eurRubRate: customsRateData.rates.EUR.rubPerUnit,
           engineDisplacementCc: engineDisplacementValue,
           p30PowerKw: p30Valid ? p30Value : null,
-          p30Source: sourceName,
+          p30Source: p30SourceLabel,
           erevSerialConfirmed,
           declarationDate: customsDeclarationDate,
         });
@@ -227,7 +227,9 @@ export function ImportCalculatorForm() {
           productionDay: manufactureDay.trim() ? Number(manufactureDay) : null,
           powertrain,
           p30PowerKw: p30Valid ? p30Value : null,
-          p30Source: sourceName.trim() || null,
+          p30Estimated: p30IsEstimated,
+          p30PeakPowerKw: peakMotorPowerValue,
+          p30Source: p30SourceLabel || null,
           p30SourceUrl: sourceUrl.trim() || null,
           erevSerialConfirmed,
           engineDisplacementCc: engineDisplacementValue,
@@ -399,7 +401,7 @@ export function ImportCalculatorForm() {
           productionYear: Number(year),
           productionMonth: month ? Number(month) : null,
           powertrain,
-          p30Kw: p30Valid ? p30Value : null,
+          p30Kw: p30Valid && !p30IsEstimated ? p30Value : null,
           engineDisplacementCc: engineDisplacementCc || null,
           icePowerKw: icePowerKw || null,
           motorPowerKw: motorPowerKw || null,
@@ -436,7 +438,12 @@ export function ImportCalculatorForm() {
 
   const verifiedTrim = selectedTrim?.dataStatus === "verified" ? selectedTrim : null;
   const powertrain = verifiedTrim?.powertrainType ?? (manualPowertrain || null);
-  const p30Input = manualP30.trim() || (verifiedTrim?.motorPowerP30Kw ? String(verifiedTrim.motorPowerP30Kw) : "");
+  const peakMotorPowerValue = motorPowerKw.trim()
+    ? Number(motorPowerKw.replace(",", "."))
+    : verifiedTrim?.motorPowerKw ?? null;
+  const documentedP30Input = manualP30.trim() || (verifiedTrim?.motorPowerP30Kw ? String(verifiedTrim.motorPowerP30Kw) : "");
+  const p30IsEstimated = documentedP30Input === "" && peakMotorPowerValue !== null && peakMotorPowerValue > 0;
+  const p30Input = documentedP30Input || (p30IsEstimated ? String(peakMotorPowerValue * 0.45) : "");
   const engineDisplacementValue = engineDisplacementCc.trim()
     ? Number(engineDisplacementCc)
     : verifiedTrim?.engineDisplacementCc ?? null;
@@ -445,6 +452,9 @@ export function ImportCalculatorForm() {
     : verifiedTrim?.icePowerKw ?? null;
   const p30Value = Number(p30Input.replace(",", "."));
   const p30Valid = p30Input !== "" && Number.isFinite(p30Value) && p30Value > 0;
+  const p30SourceLabel = p30IsEstimated
+    ? `${sourceName.trim() || "Источник пиковой мощности"}; P30 оценена как пиковая мощность × 0,45`
+    : sourceName.trim();
   const customsAge = classifyCustomsAge(
     Number(year),
     month ? Number(month) : null,
@@ -462,7 +472,7 @@ export function ImportCalculatorForm() {
       : calculatePersonalUseRecyclingFee({
           powertrain,
           p30PowerKw: p30Valid ? p30Value : null,
-          p30Source: sourceName,
+          p30Source: p30SourceLabel,
           engineDisplacementCc: engineDisplacementValue,
           icePowerKw: icePowerValue,
           manufactureYear: Number(year),
@@ -493,7 +503,7 @@ export function ImportCalculatorForm() {
               eurRubRate: customsRates.rates.EUR.rubPerUnit,
               engineDisplacementCc: engineDisplacementCc ? Number(engineDisplacementCc) : null,
               p30PowerKw: p30Valid ? p30Value : null,
-              p30Source: sourceName,
+              p30Source: p30SourceLabel,
               erevSerialConfirmed,
               declarationDate: customsDeclarationDate,
             });
@@ -607,8 +617,9 @@ export function ImportCalculatorForm() {
             <input className={inputClass} inputMode="decimal" value={manualP30}
               onChange={(event) => setManualP30(event.target.value)} placeholder={verifiedTrim?.motorPowerP30Kw ? `Из проверенного справочника: ${verifiedTrim.motorPowerP30Kw} кВт` : "Только подтверждённое значение"} />
             <span className="mt-1 block text-xs text-ink-soft">
-              Для нескольких тяговых электродвигателей укажи суммарную P30. Не заменяй её пиковой мощностью; приложи источник из документов на автомобиль.
+              Если P30 отсутствует, калькулятор автоматически использует пиковую мощность × 0,45 и помечает результат как оценочный.
             </span>
+            {p30IsEstimated && <span className="mt-1 block text-xs font-medium text-amber-700">Расчётная P30: {p30Value.toFixed(2)} кВт (пиковая мощность × 0,45).</span>}
           </label>
           <label className={labelClass}>
             Объём ДВС, см³ (если есть)
