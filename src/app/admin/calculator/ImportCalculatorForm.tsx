@@ -339,7 +339,7 @@ export function ImportCalculatorForm() {
     };
   }, [modelName, selectedBrand]);
 
-  const modelCandidates = useMemo(() => models.filter((item) => {
+  const modelCandidates = models.filter((item) => {
     const matchesName = item.name.toLowerCase() === modelName.trim().toLowerCase();
     const matchesBrand = !selectedBrand || item.brandId === selectedBrand.id;
     const productionYear = Number(year);
@@ -347,12 +347,11 @@ export function ImportCalculatorForm() {
       (item.productionYearFrom === null || productionYear >= item.productionYearFrom) &&
       (item.productionYearTo === null || productionYear <= item.productionYearTo);
     return matchesName && matchesBrand && matchesYear;
-  }), [models, modelName, selectedBrand, year]);
+  });
 
-  const selectedModel = useMemo(() => {
-    if (selectedModelId !== null) return modelCandidates.find((item) => item.id === selectedModelId) ?? null;
-    return modelCandidates.length === 1 ? modelCandidates[0] : null;
-  }, [modelCandidates, selectedModelId]);
+  const selectedModel = selectedModelId !== null
+    ? modelCandidates.find((item) => item.id === selectedModelId) ?? null
+    : modelCandidates.length === 1 ? modelCandidates[0] : null;
 
   const trimCandidates = useMemo(() => trims.filter((item) => {
     const productionYear = Number(year);
