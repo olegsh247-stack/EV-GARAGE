@@ -60,7 +60,6 @@ test("complete personal ICE import flow calculates CBR conversion, customs and r
       manufactureMonth: 1,
       manufactureDay: 10,
       paymentDate: declarationDate,
-      personalUseCriteriaConfirmed: true,
       erevSerialConfirmed: false,
     });
     assert.equal(recycling.status, "calculated");
