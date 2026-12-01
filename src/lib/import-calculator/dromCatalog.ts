@@ -67,7 +67,7 @@ export function extractDromPhoto(html: string): string | null {
   const candidates = [
     /<meta[^>]+property=["']og:image["'][^>]+content=["']([^"']+)["']/i,
     /<meta[^>]+content=["']([^"']+)["'][^>]+property=["']og:image["']/i,
-    /<img[^>]+(?:src|data-src)=["'](https?:[^"']*(?:drom|autoru)[^"']+)["']/i,
+    /<img[^>]+(?:src|data-src)=["']((?:https?:)?\\/\\/[^"']*(?:drom|autoru)[^"']+)["']/i,
   ];
   for (const pattern of candidates) {
     const match = html.match(pattern);
