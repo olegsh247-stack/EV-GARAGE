@@ -36,7 +36,6 @@ export type RestoredCalculation = {
   manufactureDay: string;
   manualPowertrain: ReferencePowertrain | "";
   erevSerialConfirmed: boolean;
-  personalUseCriteriaConfirmed: boolean;
   amount: string;
   currency: ImportCurrency;
   logisticsAmount: string;
@@ -73,7 +72,6 @@ export function restoreCalculationSnapshot(
     manufactureDay: asText(vehicle.productionDay),
     manualPowertrain: asPowertrain(vehicle.powertrain),
     erevSerialConfirmed: vehicle.erevSerialConfirmed === true,
-    personalUseCriteriaConfirmed: inputSnapshot.personalUseCriteriaConfirmed === true,
     amount: asText(purchase.amount),
     currency: asCurrency(purchase.currency),
     logisticsAmount: asText(logistics.amount),
