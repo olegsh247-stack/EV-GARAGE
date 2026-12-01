@@ -135,6 +135,10 @@ export function ImportCalculatorForm() {
   }, []);
 
   async function refreshRatesAndCalculate() {
+    if (modelCandidates.length > 1 && !selectedModel) {
+      setCalculationError("Сначала выбери поколение / кузов / рестайлинг для указанного года.");
+      return;
+    }
     setLoadingRates(true);
     setRateError("");
     setCalculationError("");
@@ -355,9 +359,9 @@ export function ImportCalculatorForm() {
     const productionYear = Number(year);
     return Number.isInteger(productionYear) &&
       (item.productionYearFrom === null || productionYear > item.productionYearFrom ||
-        (productionYear === item.productionYearFrom && (item.productionMonthFrom === null || Number(month || 1) >= item.productionMonthFrom))) &&
+        (productionYear === item.productionYearFrom && (!month || item.productionMonthFrom === null || Number(month) >= item.productionMonthFrom))) &&
       (item.productionYearTo === null || productionYear < item.productionYearTo ||
-        (productionYear === item.productionYearTo && (item.productionMonthTo === null || Number(month || 12) <= item.productionMonthTo)));
+        (productionYear === item.productionYearTo && (!month || item.productionMonthTo === null || Number(month) <= item.productionMonthTo)));
   }), [trims, year, month]);
 
   const selectedTrim = trimCandidates.find((item) =>
