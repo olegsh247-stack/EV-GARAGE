@@ -58,3 +58,19 @@ test("invalid or absent snapshot values restore safely without inventing a power
   assert.equal(restored.currency, "CNY");
   assert.equal(restored.logisticsCurrency, "CNY");
 });
+
+test("restores estimated P30 as an estimate rather than converting it into a manual value", () => {
+  const restored = restoreCalculationSnapshot({
+    vehicle: {
+      productionYear: 2025, productionMonth: 3, powertrain: "BEV",
+      p30PowerKw: 54, p30Estimated: true, p30PeakPowerKw: 120,
+      motorPeakPowerKw: 120, p30Source: "Оценка × 0,45",
+      sourceName: "Каталог производителя",
+    },
+    purchase: {}, logistics: {}, dates: {},
+  }, { current: rates, customs: rates });
+
+  assert.equal(restored.manualP30, "");
+  assert.equal(restored.motorPowerKw, "120");
+  assert.equal(restored.sourceName, "Каталог производителя");
+});
