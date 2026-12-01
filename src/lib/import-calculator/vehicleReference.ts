@@ -136,9 +136,9 @@ export async function searchReferenceBrands(
 export async function searchReferenceModels(
   search = "",
   brandId?: number,
-  limit = 20,
+  limit = 100,
 ): Promise<VehicleReferenceModel[]> {
-  const safeLimit = Math.min(Math.max(Math.trunc(limit), 1), 50);
+  const safeLimit = Math.min(Math.max(Math.trunc(limit), 1), 200);
   const result = await query<ModelRow>(
     `SELECT m.id, m.brand_id, b.name AS brand_name, m.name, m.generation,
             m.model_code, m.body_style, m.facelift, m.market,
