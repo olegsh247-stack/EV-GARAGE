@@ -618,7 +618,7 @@ export function ImportCalculatorForm() {
           <label className={labelClass}>
             Суммарная максимальная 30-минутная мощность тяговых электродвигателей, кВт
             <input className={inputClass} inputMode="decimal" value={manualP30}
-              onChange={(event) => setManualP30(event.target.value)} placeholder={verifiedTrim?.motorPowerP30Kw ? `Из проверенного справочника: ${verifiedTrim.motorPowerP30Kw} кВт` : "Только подтверждённое значение"} />
+              onChange={(event) => setManualP30(event.target.value)} placeholder={verifiedTrim?.motorPowerP30Kw ? `Из проверенного справочника: ${verifiedTrim.motorPowerP30Kw} кВт` : "Необязательно — при отсутствии применится × 0,45"} />
             <span className="mt-1 block text-xs text-ink-soft">
               Если P30 отсутствует, калькулятор автоматически использует пиковую мощность × 0,45 и помечает результат как оценочный.
             </span>
@@ -635,7 +635,7 @@ export function ImportCalculatorForm() {
               onChange={(event) => setIcePowerKw(event.target.value)} placeholder={verifiedTrim?.icePowerKw ? `Из проверенного справочника: ${verifiedTrim.icePowerKw} кВт` : "По документам"} />
           </label>
           <label className={labelClass}>
-            Пиковая мощность электродвигателя, кВт (справочно)
+            Суммарная пиковая мощность тяговых электродвигателей, кВт
             <input className={inputClass} type="number" min="0.1" step="any" value={motorPowerKw}
               onChange={(event) => setMotorPowerKw(event.target.value)} placeholder="Не для подмены P30" />
           </label>
