@@ -405,7 +405,7 @@ export function ImportCalculatorForm() {
     modelCandidates,
     selectedModelId,
   );
-  const modelChoicePending = !selectedDromGenerationId && requiresModelChoice && (!selectedModel || !modelChoiceConfirmed);
+  const modelChoicePending = !dromCatalog && requiresModelChoice && (!selectedModel || !modelChoiceConfirmed);
   const dromChoicePending = Boolean(dromCatalog && (!selectedDromGenerationId || !selectedDromVariantId));
 
   const trimCandidates = findTrimCandidates(
@@ -710,7 +710,7 @@ export function ImportCalculatorForm() {
               </div>
             )}
           </div>
-          {requiresModelChoice && !selectedDromGenerationId && (
+          {requiresModelChoice && !dromCatalog && (
             <div className="sm:col-span-2 space-y-3">
               <div>
                 <p className={labelClass}>Выбери поколение и исполнение</p>
@@ -768,7 +768,7 @@ export function ImportCalculatorForm() {
               </div>
             </div>
           )}
-          {selectedModel && !selectedDromGenerationId && (!requiresModelChoice || modelChoiceConfirmed) && (
+          {selectedModel && !dromCatalog && (!requiresModelChoice || modelChoiceConfirmed) && (
             <p className="sm:col-span-2 rounded-lg bg-surface px-3 py-2 text-xs text-ink-soft">
               Вариант: {[selectedModel.generation, selectedModel.modelCode, selectedModel.bodyStyle, selectedModel.facelift].filter(Boolean).join(" · ") || "не указано"}.
             </p>
