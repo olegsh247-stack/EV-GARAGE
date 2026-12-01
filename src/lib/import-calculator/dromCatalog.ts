@@ -63,7 +63,7 @@ function slug(value: string): string {
     .replace(/^_+|_+$/g, "");
 }
 
-function extractPhoto(html: string): string | null {
+export function extractDromPhoto(html: string): string | null {
   const candidates = [
     /<meta[^>]+property=["']og:image["'][^>]+content=["']([^"']+)["']/i,
     /<meta[^>]+content=["']([^"']+)["'][^>]+property=["']og:image["']/i,
@@ -80,7 +80,7 @@ function extractPhoto(html: string): string | null {
   return null;
 }
 
-function parseVariants(html: string): DromCatalogVariant[] {
+export function parseDromVariants(html: string): DromCatalogVariant[] {
   const variants: DromCatalogVariant[] = [];
   const seen = new Set<string>();
   const anchorPattern = /<a\b[^>]*href=["']([^"'#]+)["'][^>]*>([\s\S]*?)<\/a>/gi;
@@ -106,7 +106,7 @@ function parseVariants(html: string): DromCatalogVariant[] {
       name,
       url,
       period: periodMatch?.[1] ?? null,
-      engine: engineMatch?.[1] ?? null,
+      engine: engineGroup || engineMatch?.[1] || null,
     });
   }
   return variants;
@@ -166,17 +166,17 @@ export async function searchDromCatalog(
   }
 
   const generationLinks = parseGenerationLinks(yearHtml);
-  const variants = parseVariants(yearHtml);
+  const variants = parseDromVariants(yearHtml);
   const generationPages = generationLinks.length
     ? await Promise.all(generationLinks.map(async (generation) => {
         try {
           const html = await fetchDromPage(generation.url);
-          return { generation, photoUrl: extractPhoto(html), variants: parseVariants(html) };
+          return { generation, photoUrl: extractDromPhoto(html), variants: parseDromVariants(html) };
         } catch {
           return { generation, photoUrl: null, variants: [] as DromCatalogVariant[] };
         }
       }))
-    : [{ generation: { url: sourceUrl, label: title || `${cleanBrand} ${cleanModel} ${year}` }, photoUrl: extractPhoto(yearHtml), variants: parseVariants(yearHtml) }];
+    : [{ generation: { url: sourceUrl, label: title || `${cleanBrand} ${cleanModel} ${year}` }, photoUrl: extractDromPhoto(yearHtml), variants: parseDromVariants(yearHtml) }];
 
   const yearSummary = cleanText(yearHtml.match(/<p\b[^>]*>([\s\S]*?)<\/p>/i)?.[1] ?? "");
   const matchedVariants = variants.filter((variant) => {
