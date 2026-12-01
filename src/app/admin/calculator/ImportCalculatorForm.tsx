@@ -342,20 +342,10 @@ export function ImportCalculatorForm() {
     const model = modelName.trim();
     const productionYear = Number(year);
     if (!brand || !model || !Number.isInteger(productionYear) || productionYear < 1900 || productionYear > 2200) {
-      setDromCatalog(null);
-      setDromError("");
-      setDromLoading(false);
-      setSelectedDromGenerationId(null);
-      setSelectedDromVariantId(null);
       return;
     }
 
     const controller = new AbortController();
-    setDromLoading(true);
-    setDromError("");
-    setDromCatalog(null);
-    setSelectedDromGenerationId(null);
-    setSelectedDromVariantId(null);
     const params = new URLSearchParams({ type: "drom-catalog", brand, model, year: String(productionYear) });
     fetch(`/api/admin/calculator/vehicles?${params}`, { cache: "no-store", signal: controller.signal })
       .then(async (response) => {
@@ -633,7 +623,7 @@ export function ImportCalculatorForm() {
           <label className={labelClass}>
             Марка
             <input className={inputClass} list="calculator-brands" value={brandName}
-              onChange={(event) => { setBrandName(event.target.value); setModelName(""); setSelectedModelId(null); setModelChoiceConfirmed(false); setTrimName(""); resetVehicleInputs(); }}
+              onChange={(event) => { setBrandName(event.target.value); setModelName(""); setSelectedModelId(null); setModelChoiceConfirmed(false); setTrimName(""); setDromCatalog(null); setDromError(""); setDromLoading(false); setSelectedDromGenerationId(null); setSelectedDromVariantId(null); resetVehicleInputs(); }}
               placeholder="Например, Zeekr" />
             <datalist id="calculator-brands">
               {brands.map((item) => <option key={item.id} value={item.name} />)}
@@ -642,7 +632,7 @@ export function ImportCalculatorForm() {
           <label className={labelClass}>
             Модель
             <input className={inputClass} list="calculator-models" value={modelName}
-              onChange={(event) => { setModelName(event.target.value); setSelectedModelId(null); setModelChoiceConfirmed(false); setTrimName(""); resetVehicleInputs(); }}
+              onChange={(event) => { setModelName(event.target.value); setSelectedModelId(null); setModelChoiceConfirmed(false); setTrimName(""); setDromCatalog(null); setDromError(""); setDromLoading(Boolean(brandName.trim() && event.target.value.trim())); setSelectedDromGenerationId(null); setSelectedDromVariantId(null); resetVehicleInputs(); }}
               placeholder="Например, 001" />
             <datalist id="calculator-models">
               {[...new Set(models.map((item) => item.name))].map((name) => <option key={name} value={name} />)}
@@ -651,7 +641,7 @@ export function ImportCalculatorForm() {
           <label className={labelClass}>
             Год выпуска
             <input className={inputClass} type="number" min="1990" max="2200" value={year}
-              onChange={(event) => { const nextYear = event.target.value; setSelectedModelId(null); setModelChoiceConfirmed(false); setTrimName(""); resetVehicleInputs(); setYear(nextYear); }} />
+              onChange={(event) => { const nextYear = event.target.value; setSelectedModelId(null); setModelChoiceConfirmed(false); setTrimName(""); setDromCatalog(null); setDromError(""); setDromLoading(Boolean(brandName.trim() && modelName.trim() && nextYear.trim())); setSelectedDromGenerationId(null); setSelectedDromVariantId(null); resetVehicleInputs(); setYear(nextYear); }} />
           </label>
           <div className="sm:col-span-2 rounded-xl border border-line bg-surface/60 p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
