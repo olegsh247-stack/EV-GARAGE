@@ -13,7 +13,6 @@ export type RecyclingFeeInput = {
   manufactureMonth: number;
   manufactureDay?: number | null;
   paymentDate: string;
-  personalUseCriteriaConfirmed: boolean;
   erevSerialConfirmed: boolean;
 };
 
@@ -218,14 +217,6 @@ function getPowerBracket(
 export function calculatePersonalUseRecyclingFee(
   input: RecyclingFeeInput,
 ): RecyclingFeeResult {
-  if (!input.personalUseCriteriaConfirmed) {
-    return {
-      status: "blocked",
-      reason:
-        "Не подтверждены условия личного ввоза по примечанию 7 к Перечню Постановления № 1291: заявление о личном использовании, регистрация на плательщика в течение 12 месяцев и предусмотренные нормой условия таможенного оформления.",
-    };
-  }
-
   if (input.powertrain === "EREV" && !input.erevSerialConfirmed) {
     return {
       status: "blocked",
