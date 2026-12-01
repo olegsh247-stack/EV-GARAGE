@@ -76,7 +76,7 @@ export function ImportCalculatorForm() {
   const [personalUseCriteriaConfirmed, setPersonalUseCriteriaConfirmed] = useState(false);
   const [amount, setAmount] = useState("");
   const [currency, setCurrency] = useState<ImportCurrency>("CNY");
-  const [logisticsAmount, setLogisticsAmount] = useState("");
+  const [logisticsAmount, setLogisticsAmount] = useState("1000");
   const [logisticsCurrency, setLogisticsCurrency] = useState<LogisticsCurrency>("CNY");
   const [manualP30, setManualP30] = useState("");
   const [engineDisplacementCc, setEngineDisplacementCc] = useState("");
@@ -116,7 +116,7 @@ export function ImportCalculatorForm() {
     setSourceUrl("");
     setErevSerialConfirmed(false);
     setAmount("");
-    setLogisticsAmount("");
+    setLogisticsAmount("1000");
     setRates(null);
     setCustomsRates(null);
     setCalculationMessage("");
@@ -811,6 +811,7 @@ export function ImportCalculatorForm() {
 
         <label className={`${labelClass} mt-4`}>
           Логистика (доставка, страхование и прочие расходы)
+          <span className="mt-1 block text-xs font-normal text-ink-soft">По умолчанию указано 1 000 CNY. Измени сумму, если фактическая логистика отличается.</span>
           <input className={inputClass} type="number" min="0" step="any" value={logisticsAmount}
             onChange={(event) => setLogisticsAmount(event.target.value)} placeholder="Необязательно" />
         </label>
