@@ -136,7 +136,7 @@ export function ImportCalculatorForm() {
   }, []);
 
   async function refreshRatesAndCalculate() {
-    if (modelCandidates.length > 1 && !selectedModel) {
+    if (!selectedDromGenerationId && modelCandidates.length > 1 && !selectedModel) {
       setCalculationError("Сначала выбери поколение / кузов / рестайлинг для указанного года.");
       return;
     }
@@ -408,7 +408,7 @@ export function ImportCalculatorForm() {
     modelCandidates,
     selectedModelId,
   );
-  const modelChoicePending = requiresModelChoice && (!selectedModel || !modelChoiceConfirmed);
+  const modelChoicePending = !selectedDromGenerationId && requiresModelChoice && (!selectedModel || !modelChoiceConfirmed);\n  const dromChoicePending = Boolean(dromCatalog && (!selectedDromGenerationId || !selectedDromVariantId));
 
   const trimCandidates = findTrimCandidates(
     trims,
@@ -772,12 +772,12 @@ export function ImportCalculatorForm() {
               Вариант: {[selectedModel.generation, selectedModel.modelCode, selectedModel.bodyStyle, selectedModel.facelift].filter(Boolean).join(" · ") || "не указано"}.
             </p>
           )}
-          {modelChoicePending && (
+          {dromChoicePending && (\n            <p className="sm:col-span-2 rounded-lg border border-line bg-surface px-3 py-3 text-sm text-ink-soft">Сначала выбери поколение и комплектацию в каталоге Drom. После этого откроются поля для расчёта.</p>\n          )}\n          {modelChoicePending && (
             <p className="sm:col-span-2 rounded-lg border border-line bg-surface px-3 py-3 text-sm text-ink-soft">
               Сначала выбери один из вариантов выше. До этого комплектация и расчёт недоступны.
             </p>
           )}
-          <fieldset disabled={modelChoicePending} className="contents">
+          <fieldset disabled={modelChoicePending || dromChoicePending} className="contents">
           <label className={`${labelClass} sm:col-span-2`}>
             Комплектация
             <input className={inputClass} list="calculator-trims" value={trimName}
