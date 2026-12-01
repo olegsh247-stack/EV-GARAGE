@@ -19,7 +19,7 @@ test("BEV uses documented P30 for recycling fee and aggregate customs", () => {
   });
   assert.equal(fee.status, "calculated");
   if (fee.status === "calculated") {
-    assert.equal(fee.powerBasis.includes("P30"), true);
+    assert.equal(fee.powerBasis.includes("30-минутной"), true);
     assert.equal(fee.amountRub, 3_400);
   }
   const customs = calculatePersonalImportCustoms({
