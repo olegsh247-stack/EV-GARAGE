@@ -87,6 +87,16 @@ export async function POST(request: NextRequest) {
     const brand = typeof body.brand === "string" ? body.brand.trim() : "";
     const model = typeof body.model === "string" ? body.model.trim() : "";
     const generation = typeof body.generation === "string" ? body.generation.trim() || null : null;
+    const modelCode = typeof body.modelCode === "string" ? body.modelCode.trim() || null : null;
+    const bodyStyle = typeof body.bodyStyle === "string" ? body.bodyStyle.trim() || null : null;
+    const facelift = typeof body.facelift === "string" ? body.facelift.trim() || null : null;
+    const market = typeof body.market === "string" ? body.market.trim() || null : null;
+    const photoUrl = typeof body.photoUrl === "string" ? body.photoUrl.trim() || null : null;
+    const catalogUrl = typeof body.catalogUrl === "string" ? body.catalogUrl.trim() || null : null;
+    const productionMonthFrom = body.productionMonthFrom === null || body.productionMonthFrom === undefined || body.productionMonthFrom === ""
+      ? null : Number(body.productionMonthFrom);
+    const productionMonthTo = body.productionMonthTo === null || body.productionMonthTo === undefined || body.productionMonthTo === ""
+      ? null : Number(body.productionMonthTo);
     const trim = typeof body.trim === "string" ? body.trim.trim() : "";
     const sourceName = typeof body.sourceName === "string" ? body.sourceName.trim() : "";
     const sourceUrl = typeof body.sourceUrl === "string" ? body.sourceUrl.trim() || null : null;
@@ -116,6 +126,16 @@ export async function POST(request: NextRequest) {
     if (productionMonth !== null && (!Number.isInteger(productionMonth) || productionMonth < 1 || productionMonth > 12)) {
       return NextResponse.json({ error: "invalid productionMonth" }, { status: 400 });
     }
+    if ([productionMonthFrom, productionMonthTo].some((value) => value !== null &&
+      (!Number.isInteger(value) || value < 1 || value > 12))) {
+      return NextResponse.json({ error: "invalid model production month" }, { status: 400 });
+    }
+    for (const url of [photoUrl, catalogUrl]) {
+      if (!url) continue;
+      try { new URL(url); } catch {
+        return NextResponse.json({ error: "invalid model URL" }, { status: 400 });
+      }
+    }
     if (body.p30Kw !== null && body.p30Kw !== undefined && body.p30Kw !== "" && p30Kw === null) {
       return NextResponse.json({ error: "invalid p30Kw" }, { status: 400 });
     }
@@ -143,16 +163,27 @@ export async function POST(request: NextRequest) {
 
       const existingModel = await client.query<{ id: string }>(
         `SELECT id FROM vehicle_reference_models
-         WHERE brand_id = $1 AND name = $2 AND generation IS NOT DISTINCT FROM $3
+         WHERE brand_id = $1 AND name = $2
+           AND generation IS NOT DISTINCT FROM $3
+           AND model_code IS NOT DISTINCT FROM $4
+           AND body_style IS NOT DISTINCT FROM $5
+           AND facelift IS NOT DISTINCT FROM $6
+           AND market IS NOT DISTINCT FROM $7
          LIMIT 1`,
-        [brandId, model, generation],
+        [brandId, model, generation, modelCode, bodyStyle, facelift, market],
       );
       const modelId = existingModel.rows[0]?.id ?? (
         await client.query<{ id: string }>(
-          `INSERT INTO vehicle_reference_models (brand_id, name, generation, production_year_from, production_year_to)
-           VALUES ($1, $2, $3, $4, $4)
+          `INSERT INTO vehicle_reference_models (
+             brand_id, name, generation, model_code, body_style, facelift, market,
+             production_year_from, production_month_from,
+             production_year_to, production_month_to, photo_url, catalog_url
+           )
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
            RETURNING id`,
-          [brandId, model, generation, productionYear],
+          [brandId, model, generation, modelCode, bodyStyle, facelift, market,
+            productionYear, productionMonthFrom, productionYear, productionMonthTo,
+            photoUrl, catalogUrl],
         )
       ).rows[0].id;
 
