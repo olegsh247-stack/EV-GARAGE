@@ -641,7 +641,7 @@ export function ImportCalculatorForm() {
           <label className={labelClass}>
             Год выпуска
             <input className={inputClass} type="number" min="1990" max="2200" value={year}
-              onChange={(event) => { const nextYear = event.target.value; setSelectedModelId(null); setModelChoiceConfirmed(false); setTrimName(""); setDromCatalog(null); setDromError(""); setDromLoading(Boolean(brandName.trim() && modelName.trim() && nextYear.trim())); setSelectedDromGenerationId(null); setSelectedDromVariantId(null); resetVehicleInputs(); setYear(nextYear); }} />
+              onChange={(event) => { const nextYear = event.target.value; setSelectedModelId(null); setModelChoiceConfirmed(false); setTrimName(""); setDromCatalog(null); setDromError(""); setDromLoading(Boolean(brandName.trim() && modelName.trim() && Number.isInteger(Number(nextYear)) && Number(nextYear) >= 1900 && Number(nextYear) <= 2200)); setSelectedDromGenerationId(null); setSelectedDromVariantId(null); resetVehicleInputs(); setYear(nextYear); }} />
           </label>
           <div className="sm:col-span-2 rounded-xl border border-line bg-surface/60 p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
