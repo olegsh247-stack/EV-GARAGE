@@ -360,7 +360,7 @@ export function ImportCalculatorForm() {
     month ? Number(month) : null,
   );
 
-  const { selectedModel, choicePending: modelChoicePending } = resolveModelSelection(
+  const { selectedModel, requiresChoice: requiresModelChoice, choicePending: modelChoicePending } = resolveModelSelection(
     modelCandidates,
     selectedModelId,
   );
