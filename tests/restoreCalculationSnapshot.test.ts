@@ -28,7 +28,6 @@ test("restores saved vehicle, purchase, logistics, dates and calculation rates",
     purchase: { amount: 220000, currency: "CNY" },
     logistics: { amount: 13000, currency: "CNY" },
     dates: { customsDeclarationDate: "2026-11-30", recyclingFeePaymentDate: "2026-11-30" },
-    personalUseCriteriaConfirmed: true,
   }, { current: rates, customs: rates });
 
   assert.equal(restored.brandName, "Li Auto");
@@ -37,7 +36,6 @@ test("restores saved vehicle, purchase, logistics, dates and calculation rates",
   assert.equal(restored.selectedModelId, 42);
   assert.equal(restored.manualPowertrain, "EREV");
   assert.equal(restored.erevSerialConfirmed, true);
-  assert.equal(restored.personalUseCriteriaConfirmed, true);
   assert.equal(restored.amount, "220000");
   assert.equal(restored.currency, "CNY");
   assert.equal(restored.logisticsAmount, "13000");
@@ -54,7 +52,6 @@ test("invalid or absent snapshot values restore safely without inventing a power
   assert.equal(restored.manualPowertrain, "");
   assert.equal(restored.selectedModelId, null);
   assert.equal(restored.erevSerialConfirmed, false);
-  assert.equal(restored.personalUseCriteriaConfirmed, false);
   assert.equal(restored.currency, "CNY");
   assert.equal(restored.logisticsCurrency, "CNY");
 });
