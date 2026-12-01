@@ -603,7 +603,7 @@ export function ImportCalculatorForm() {
               ageCategory: customsAge.category,
               customsValueRub,
               eurRubRate: customsRates.rates.EUR.rubPerUnit,
-              engineDisplacementCc: engineDisplacementCc ? Number(engineDisplacementCc) : null,
+              engineDisplacementCc: engineDisplacementValue,
               p30PowerKw: p30Valid ? p30Value : null,
               p30Source: p30SourceLabel,
               erevSerialConfirmed,
@@ -618,9 +618,11 @@ export function ImportCalculatorForm() {
 
   const autoCalculationKey = JSON.stringify([
     amount, currency, logisticsAmount, logisticsCurrency, customsDeclarationDate, paymentDate,
-    year, month, manufactureDay, manualPowertrain, erevSerialConfirmed, manualP30,
-    engineDisplacementCc, icePowerKw, motorPowerKw, sourceName, sourceUrl, trimName,
-    selectedModel?.id ?? null, selectedDromGenerationId, selectedDromVariantId,
+    year, month, manufactureDay, manualPowertrain, powertrain, erevSerialConfirmed, manualP30,
+    engineDisplacementCc, engineDisplacementValue, icePowerKw, icePowerValue, motorPowerKw,
+    p30Value, p30Valid, p30SourceLabel, sourceName, sourceUrl, trimName,
+    selectedTrim?.id ?? null, verifiedTrim?.id ?? null, selectedModel?.id ?? null,
+    selectedDromGenerationId, selectedDromVariantId,
   ]);
 
   useEffect(() => {
