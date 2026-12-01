@@ -65,7 +65,7 @@ export function ImportCalculatorForm() {
   const [modelChoiceConfirmed, setModelChoiceConfirmed] = useState(false);
   const [brands, setBrands] = useState<VehicleReferenceBrand[]>([]);
   const [models, setModels] = useState<VehicleReferenceModel[]>([]);
-  const [trims, setTrims] = useState<VehicleReferenceTrim[]>([]);
+  const [trims, setTrims] = useState<VehicleReferenceTrim[]>([]);\n  const [dromCatalog, setDromCatalog] = useState<DromCatalogResult | null>(null);\n  const [dromLoading, setDromLoading] = useState(false);\n  const [dromError, setDromError] = useState("");\n  const [selectedDromGenerationId, setSelectedDromGenerationId] = useState<string | null>(null);\n  const [selectedDromVariantId, setSelectedDromVariantId] = useState<string | null>(null);
   const [manualPowertrain, setManualPowertrain] = useState<ReferencePowertrain | "">("");
   const [erevSerialConfirmed, setErevSerialConfirmed] = useState(false);
   const [year, setYear] = useState(String(new Date().getFullYear()));
@@ -329,6 +329,47 @@ export function ImportCalculatorForm() {
       active = false;
     };
   }, [brandName]);
+
+  useEffect(() => {
+    const brand = brandName.trim();
+    const model = modelName.trim();
+    const productionYear = Number(year);
+    if (!brand || !model || !Number.isInteger(productionYear) || productionYear < 1900 || productionYear > 2200) {
+      setDromCatalog(null);
+      setDromError("");
+      setDromLoading(false);
+      setSelectedDromGenerationId(null);
+      setSelectedDromVariantId(null);
+      return;
+    }
+
+    const controller = new AbortController();
+    setDromLoading(true);
+    setDromError("");
+    setDromCatalog(null);
+    setSelectedDromGenerationId(null);
+    setSelectedDromVariantId(null);
+    const params = new URLSearchParams({ type: "drom-catalog", brand, model, year: String(productionYear) });
+    fetch(`/api/admin/calculator/vehicles?${params}`, { cache: "no-store", signal: controller.signal })
+      .then(async (response) => {
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(data.error ?? "Не удалось получить каталог Drom.");
+        return data as DromCatalogResult;
+      })
+      .then((data) => {
+        setDromCatalog(data);
+        if (data.generations.length === 1) setSelectedDromGenerationId(data.generations[0].id);
+      })
+      .catch((error) => {
+        if (error instanceof Error && error.name !== "AbortError") {
+          setDromError(error.message || "Не удалось получить каталог Drom.");
+        }
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setDromLoading(false);
+      });
+    return () => controller.abort();
+  }, [brandName, modelName, year]);
 
   const selectedBrand = useMemo(
     () => brands.find((item) => item.name.toLowerCase() === brandName.trim().toLowerCase()) ?? null,
@@ -601,6 +642,73 @@ export function ImportCalculatorForm() {
             <input className={inputClass} type="number" min="1990" max="2200" value={year}
               onChange={(event) => { const nextYear = event.target.value; setSelectedModelId(null); setModelChoiceConfirmed(false); setTrimName(""); resetVehicleInputs(); setYear(nextYear); }} />
           </label>
+          <div className="sm:col-span-2 rounded-xl border border-line bg-surface/60 p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <p className="text-sm font-semibold text-ink">Каталог Drom.ru</p>
+                <p className="mt-1 text-xs text-ink-soft">Поиск выполняется независимо от внутреннего справочника EV-GARAGE.</p>
+              </div>
+              {dromLoading && <span className="text-xs text-ink-soft">Ищем варианты…</span>}
+            </div>
+            {dromError && <p className="mt-3 text-xs text-amber-700">{dromError} Можно продолжить ручной ввод.</p>}
+            {dromCatalog && (
+              <div className="mt-3 space-y-3">
+                <p className="text-xs text-ink-soft">Источник: <a className="text-charge underline" href={dromCatalog.sourceUrl} target="_blank" rel="noreferrer">открыть каталог Drom</a>. Найденные варианты ниже.</p>
+                {dromCatalog.generations.map((generation) => {
+                  const active = selectedDromGenerationId === generation.id;
+                  return (
+                    <div key={generation.id} className={`overflow-hidden rounded-xl border ${active ? "border-charge bg-charge/5" : "border-line bg-white"}`}>
+                      <button type="button" aria-pressed={active}
+                        onClick={() => { setSelectedDromGenerationId(generation.id); setSelectedDromVariantId(null); setTrimName(""); resetVehicleInputs(); }}
+                        className="flex w-full items-center gap-3 p-3 text-left hover:bg-surface/60">
+                        {generation.photoUrl ? (
+                          // Drom generation photo is reused for its modification cards.
+                          <img src={generation.photoUrl} alt={generation.label} className="h-24 w-32 shrink-0 rounded-lg object-cover" loading="lazy" />
+                        ) : (
+                          <span className="flex h-24 w-32 shrink-0 items-center justify-center rounded-lg bg-surface text-xs text-ink-soft">Фото Drom недоступно</span>
+                        )}
+                        <span className="min-w-0 flex-1">
+                          <strong className="block text-sm text-ink">{generation.label}</strong>
+                          <span className="mt-1 block text-xs text-ink-soft">{generation.variants.length} комплектаций · каталог Drom</span>
+                        </span>
+                        <span className="text-xs font-medium text-charge">{active ? "Выбрано" : "Выбрать"}</span>
+                      </button>
+                      {active && (
+                        <div className="grid gap-2 border-t border-line p-3 sm:grid-cols-2">
+                          {generation.variants.map((variant) => {
+                            const chosen = selectedDromVariantId === variant.id;
+                            return (
+                              <button key={variant.id} type="button" aria-pressed={chosen}
+                                onClick={() => {
+                                  setSelectedDromVariantId(variant.id);
+                                  setTrimName(variant.name);
+                                  setSourceName("Drom.ru");
+                                  setSourceUrl(variant.url);
+                                  setManualPowertrain("");
+                                  setAmount("");
+                                  setRates(null);
+                                  setCustomsRates(null);
+                                }}
+                                className={`rounded-lg border p-3 text-left transition-colors ${chosen ? "border-charge bg-charge/5" : "border-line bg-white hover:border-charge/50"}`}>
+                                <strong className="block text-sm text-ink">{variant.name}</strong>
+                                {variant.period && <span className="mt-1 block text-xs text-ink-soft">Период: {variant.period}</span>}
+                                {variant.engine && <span className="mt-1 block text-xs text-ink-soft">Двигатель: {variant.engine}</span>}
+                                <span className="mt-2 block text-xs text-charge">{chosen ? "Выбрано" : "Выбрать комплектацию"}</span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      )}
+                      <div className="border-t border-line px-3 py-2">
+                        <a href={generation.url} target="_blank" rel="noreferrer" className="text-xs text-charge underline">Открыть поколение на Drom</a>
+                      </div>
+                    </div>
+                  );
+                })}
+                {selectedDromVariantId && <p className="text-xs font-medium text-emerald-700">Выбрана комплектация из Drom. Технические параметры и применимость к конкретному автомобилю необходимо сверить по документам.</p>}
+              </div>
+            )}
+          </div>
           {requiresModelChoice && (
             <div className="sm:col-span-2 space-y-3">
               <div>
