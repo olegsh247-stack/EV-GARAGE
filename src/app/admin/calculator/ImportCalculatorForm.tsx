@@ -6,6 +6,7 @@ import { calculatePersonalImportCustoms, type CustomsPaymentResult } from "@/lib
 import { classifyCustomsAge } from "@/lib/import-calculator/customsAge";
 import { findModelCandidates, findTrimCandidates, resolveModelSelection } from "@/lib/import-calculator/vehicleSelection";
 import { restoreCalculationSnapshot } from "@/lib/import-calculator/restoreCalculationSnapshot";
+import type { DromCatalogResult } from "@/lib/import-calculator/dromCatalog";
 import type {
   CurrencyRates,
   ImportCurrency,
