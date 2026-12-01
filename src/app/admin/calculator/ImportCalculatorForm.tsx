@@ -225,7 +225,7 @@ export function ImportCalculatorForm() {
         vehicle: {
           brand: brandName.trim(),
           model: modelName.trim(),
-          generation: selectedModel?.generation ?? null,
+          generation: selectedModel?.generation ?? selectedDromGeneration?.label ?? null,
           modelCode: selectedModel?.modelCode ?? null,
           bodyStyle: selectedModel?.bodyStyle ?? null,
           facelift: selectedModel?.facelift ?? null,
@@ -417,7 +417,7 @@ export function ImportCalculatorForm() {
     selectedModel?.id ?? null,
   );
 
-  const selectedTrim = trimCandidates.find((item) =>
+  const selectedDromGeneration = dromCatalog?.generations.find((item) => item.id === selectedDromGenerationId) ?? null;\n  const selectedDromVariant = selectedDromGeneration?.variants.find((item) => item.id === selectedDromVariantId) ?? null;\n\n  const selectedTrim = trimCandidates.find((item) =>
     item.name.toLowerCase() === trimName.trim().toLowerCase() &&
     (!selectedModel || item.modelId === selectedModel.id),
   ) ?? null;
