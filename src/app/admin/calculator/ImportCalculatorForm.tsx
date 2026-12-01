@@ -789,12 +789,12 @@ export function ImportCalculatorForm() {
                 <label className={labelClass}>
                   Цена
                   <input className={inputClass} type="number" min="0" step="any" value={amount}
-                    onChange={(event) => setAmount(event.target.value)} placeholder="Например, 104800" />
+                    onChange={(event) => { setAmount(event.target.value); setRates(null); setCustomsRates(null); }} placeholder="Например, 104800" />
                 </label>
                 <label className={labelClass}>
                   Валюта
                   <select className={inputClass} value={currency}
-                    onChange={(event) => setCurrency(event.target.value as ImportCurrency)}>
+                    onChange={(event) => { setCurrency(event.target.value as ImportCurrency); setRates(null); setCustomsRates(null); }}>
                     {(Object.keys(currencyLabels) as ImportCurrency[]).map((code) =>
                       <option key={code} value={code}>{currencyLabels[code]}</option>
                     )}
@@ -816,6 +816,7 @@ export function ImportCalculatorForm() {
                   return (
                     <button key={variant.id} type="button" aria-pressed={chosen}
                       onClick={() => {
+                        resetVehicleInputs();
                         setSelectedDromVariantId(variant.id);
                         setTrimName(variant.name);
                         setSourceName("Drom.ru");
