@@ -663,7 +663,6 @@ export function ImportCalculatorForm() {
                         onClick={() => { setSelectedDromGenerationId(generation.id); setSelectedDromVariantId(null); setTrimName(""); resetVehicleInputs(); }}
                         className="flex w-full items-center gap-3 p-3 text-left hover:bg-surface/60">
                         {generation.photoUrl ? (
-                          // Drom generation photo is reused for its modification cards.
                           <span role="img" aria-label={generation.label} className="h-24 w-32 shrink-0 rounded-lg bg-cover bg-center" style={{ backgroundImage: `url("${generation.photoUrl}")` }} />
                         ) : (
                           <span className="flex h-24 w-32 shrink-0 items-center justify-center rounded-lg bg-surface text-xs text-ink-soft">Фото Drom недоступно</span>
