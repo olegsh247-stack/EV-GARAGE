@@ -720,7 +720,7 @@ export function ImportCalculatorForm() {
               </div>
             )}
           </div>
-          {requiresModelChoice && (
+          {requiresModelChoice && !selectedDromGenerationId && (
             <div className="sm:col-span-2 space-y-3">
               <div>
                 <p className={labelClass}>Выбери поколение и исполнение</p>
@@ -778,7 +778,7 @@ export function ImportCalculatorForm() {
               </div>
             </div>
           )}
-          {selectedModel && (!requiresModelChoice || modelChoiceConfirmed) && (
+          {selectedModel && !selectedDromGenerationId && (!requiresModelChoice || modelChoiceConfirmed) && (
             <p className="sm:col-span-2 rounded-lg bg-surface px-3 py-2 text-xs text-ink-soft">
               Вариант: {[selectedModel.generation, selectedModel.modelCode, selectedModel.bodyStyle, selectedModel.facelift].filter(Boolean).join(" · ") || "не указано"}.
             </p>
