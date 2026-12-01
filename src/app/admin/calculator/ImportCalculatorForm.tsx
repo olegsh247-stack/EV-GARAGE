@@ -62,6 +62,7 @@ export function ImportCalculatorForm() {
   const [modelName, setModelName] = useState("");
   const [trimName, setTrimName] = useState("");
   const [selectedModelId, setSelectedModelId] = useState<number | null>(null);
+  const [modelChoiceConfirmed, setModelChoiceConfirmed] = useState(false);
   const [brands, setBrands] = useState<VehicleReferenceBrand[]>([]);
   const [models, setModels] = useState<VehicleReferenceModel[]>([]);
   const [trims, setTrims] = useState<VehicleReferenceTrim[]>([]);
@@ -360,10 +361,11 @@ export function ImportCalculatorForm() {
     month ? Number(month) : null,
   );
 
-  const { selectedModel, requiresChoice: requiresModelChoice, choicePending: modelChoicePending } = resolveModelSelection(
+  const { selectedModel, requiresChoice: requiresModelChoice } = resolveModelSelection(
     modelCandidates,
     selectedModelId,
   );
+  const modelChoicePending = requiresModelChoice && (!selectedModel || !modelChoiceConfirmed);
 
   const trimCandidates = findTrimCandidates(
     trims,
@@ -400,6 +402,7 @@ export function ImportCalculatorForm() {
     setModelName(restored.modelName);
     setTrimName(restored.trimName);
     setSelectedModelId(restored.selectedModelId);
+    setModelChoiceConfirmed(restored.selectedModelId !== null);
     setYear(restored.year);
     setMonth(restored.month);
     setManufactureDay(restored.manufactureDay);
@@ -578,7 +581,7 @@ export function ImportCalculatorForm() {
           <label className={labelClass}>
             Марка
             <input className={inputClass} list="calculator-brands" value={brandName}
-              onChange={(event) => { setBrandName(event.target.value); setModelName(""); setSelectedModelId(null); setTrimName(""); resetVehicleInputs(); }}
+              onChange={(event) => { setBrandName(event.target.value); setModelName(""); setSelectedModelId(null); setModelChoiceConfirmed(false); setTrimName(""); resetVehicleInputs(); }}
               placeholder="Например, Zeekr" />
             <datalist id="calculator-brands">
               {brands.map((item) => <option key={item.id} value={item.name} />)}
@@ -587,7 +590,7 @@ export function ImportCalculatorForm() {
           <label className={labelClass}>
             Модель
             <input className={inputClass} list="calculator-models" value={modelName}
-              onChange={(event) => { setModelName(event.target.value); setSelectedModelId(null); setTrimName(""); resetVehicleInputs(); }}
+              onChange={(event) => { setModelName(event.target.value); setSelectedModelId(null); setModelChoiceConfirmed(false); setTrimName(""); resetVehicleInputs(); }}
               placeholder="Например, 001" />
             <datalist id="calculator-models">
               {[...new Set(models.map((item) => item.name))].map((name) => <option key={name} value={name} />)}
@@ -596,7 +599,7 @@ export function ImportCalculatorForm() {
           <label className={labelClass}>
             Год выпуска
             <input className={inputClass} type="number" min="1990" max="2200" value={year}
-              onChange={(event) => { const nextYear = event.target.value; setSelectedModelId(null); setTrimName(""); resetVehicleInputs(); setYear(nextYear); }} />
+              onChange={(event) => { const nextYear = event.target.value; setSelectedModelId(null); setModelChoiceConfirmed(false); setTrimName(""); resetVehicleInputs(); setYear(nextYear); }} />
           </label>
           {requiresModelChoice && (
             <div className="sm:col-span-2 space-y-3">
@@ -619,7 +622,7 @@ export function ImportCalculatorForm() {
                   return (
                     <div key={item.id} className={`overflow-hidden rounded-xl border transition-colors ${isSelected ? "border-charge bg-charge/5" : "border-line bg-white"}`}>
                       <button type="button" aria-pressed={isSelected}
-                        onClick={() => { setSelectedModelId(item.id); setTrimName(""); resetVehicleInputs(); }}
+                        onClick={() => { setSelectedModelId(item.id); setModelChoiceConfirmed(false); setTrimName(""); resetVehicleInputs(); }}
                         className="flex w-full flex-col text-left sm:flex-row">
                         {photoAvailable ? (
                           <div role="img" aria-label={`${item.brandName} ${item.name} ${item.generation ?? ""}`}
@@ -654,9 +657,15 @@ export function ImportCalculatorForm() {
                   );
                 })}
               </div>
+              {selectedModel && !modelChoiceConfirmed && (
+                <button type="button" onClick={() => setModelChoiceConfirmed(true)}
+                  className="rounded-lg bg-charge px-4 py-2.5 text-sm font-semibold text-white hover:opacity-90">
+                  Продолжить с выбранным вариантом
+                </button>
+              )}
             </div>
           )}
-          {selectedModel && !requiresModelChoice && (
+          {selectedModel && (!requiresModelChoice || modelChoiceConfirmed) && (
             <p className="sm:col-span-2 rounded-lg bg-surface px-3 py-2 text-xs text-ink-soft">
               Вариант: {[selectedModel.generation, selectedModel.modelCode, selectedModel.bodyStyle, selectedModel.facelift].filter(Boolean).join(" · ") || "не указано"}.
             </p>
