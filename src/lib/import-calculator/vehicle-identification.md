@@ -20,6 +20,22 @@ Identify the exact vehicle configuration before requesting a price or calculatin
 
 Do not show later-stage choices before the previous stage has narrowed the candidate set. If a stage has exactly one supported candidate, it may be selected automatically and shown as confirmed. If several candidates remain, show only that choice and wait for the user.
 
+## Variant choice presentation
+
+When the selected production year has more than one supported model variant, show a visual choice list before exposing trim and calculation inputs. Each choice is a separate card and should show, when known:
+
+- generation and chassis/model code;
+- body style / wheelbase derivative;
+- pre-facelift, facelift / LCI or other update designation;
+- production interval, including month when the boundary is within a calendar year;
+- market version;
+- a representative vehicle photo;
+- a direct link to the matching Drom catalogue record.
+
+The user selects one card. Do not silently choose among multiple candidates, and do not expose downstream trim selection or enable calculation until a choice is made. If only one source-backed candidate remains for the selected year/month, it may be selected automatically and shown as confirmed.
+
+Photo and catalogue URL are optional data fields. Missing imagery must not be replaced with a guessed image; show a neutral placeholder instead. A Drom link must point to the exact selected variant, not merely the brand or generic model page.
+
 ## Year, generation and facelift rules
 
 - Production year means the actual vehicle production year, not first registration year or model-year label. Keep these dates distinct if the source exposes them.
