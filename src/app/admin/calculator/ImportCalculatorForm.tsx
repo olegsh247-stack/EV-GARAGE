@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { calculatePersonalUseRecyclingFee } from "@/lib/import-calculator/recyclingFee";
 import { calculatePersonalImportCustoms, type CustomsPaymentResult } from "@/lib/import-calculator/customsDuty";
 import { classifyCustomsAge } from "@/lib/import-calculator/customsAge";
@@ -107,6 +107,7 @@ export function ImportCalculatorForm() {
   const [historyError, setHistoryError] = useState("");
   const [calculationMessage, setCalculationMessage] = useState("");
   const [calculationError, setCalculationError] = useState("");
+  const lastAutoCalculationKey = useRef("");
 
   function resetVehicleInputs() {
     setManualPowertrain("");
@@ -120,7 +121,6 @@ export function ImportCalculatorForm() {
     setSourceName("");
     setSourceUrl("");
     setErevSerialConfirmed(false);
-    setAmount("");
     setLogisticsAmount("1000");
     setRates(null);
     setCustomsRates(null);
@@ -184,7 +184,7 @@ export function ImportCalculatorForm() {
       const enteredLogistics = Number(logisticsAmount.replace(",", "."));
       const validLogistics = logisticsAmount.trim() !== "" && Number.isFinite(enteredLogistics) && enteredLogistics > 0;
       const logisticsRub = !validLogistics
-        ? 0
+        ? null
         : logisticsCurrency === "RUB"
           ? enteredLogistics
           : enteredLogistics * customsRateData.rates[logisticsCurrency].rubPerUnit;
@@ -220,10 +220,10 @@ export function ImportCalculatorForm() {
       const totalCustomsPaymentsRub = customsTotal !== null && recyclingFeeRub !== null
         ? customsTotal + recyclingFeeRub
         : null;
-      const totalBeforeRecycling = customsValueRub !== null && customsTotal !== null
+      const totalBeforeRecycling = customsValueRub !== null && customsTotal !== null && logisticsRub !== null
         ? customsValueRub + logisticsRub + customsTotal
         : null;
-      const totalImportCostRub = customsValueRub !== null && typeof logisticsRub === "number" && totalCustomsPaymentsRub !== null
+      const totalImportCostRub = customsValueRub !== null && logisticsRub !== null && totalCustomsPaymentsRub !== null
         ? customsValueRub + logisticsRub + totalCustomsPaymentsRub
         : null;
 
@@ -266,9 +266,11 @@ export function ImportCalculatorForm() {
         purchase: {
           amount: validAmount ? enteredAmount : null,
           currency,
+          source: "user_input",
+          sourceUrl: null,
         },
         logistics: {
-          amount: validLogistics ? enteredLogistics : 0,
+          amount: validLogistics ? enteredLogistics : null,
           currency: logisticsCurrency,
         },
         dates: { customsDeclarationDate, recyclingFeePaymentDate: paymentDate },
@@ -405,8 +407,11 @@ export function ImportCalculatorForm() {
     modelCandidates,
     selectedModelId,
   );
-  const modelChoicePending = !dromCatalog && requiresModelChoice && (!selectedModel || !modelChoiceConfirmed);
-  const dromChoicePending = Boolean(dromCatalog && (!selectedDromGenerationId || !selectedDromVariantId));
+  const modelChoicePending = !dromCatalog?.generations.length && requiresModelChoice && (!selectedModel || !modelChoiceConfirmed);
+  const dromChoicePending = Boolean(
+    dromCatalog?.generations.length &&
+    (!selectedDromGeneration || (selectedDromGeneration.variants.length > 0 && !selectedDromVariantId)),
+  );
 
   const trimCandidates = findTrimCandidates(
     trims,
@@ -520,7 +525,7 @@ export function ImportCalculatorForm() {
 
   const logisticsValue = Number(logisticsAmount.replace(",", "."));
   const logisticsRub = !logisticsAmount.trim() || !Number.isFinite(logisticsValue) || logisticsValue <= 0
-    ? 0
+    ? null
     : logisticsCurrency === "RUB"
       ? logisticsValue
       : customsRates?.requestedDate === customsDeclarationDate
@@ -607,9 +612,31 @@ export function ImportCalculatorForm() {
   const totalCustomsPaymentsRub = customsPayment.status === "calculated" && recyclingFee?.status === "calculated"
     ? customsPayment.totalCustomsRub + recyclingFee.amountRub
     : null;
-  const totalImportCostRub = customsValueRub !== null && typeof logisticsRub === "number" && totalCustomsPaymentsRub !== null
+  const totalImportCostRub = customsValueRub !== null && logisticsRub !== null && totalCustomsPaymentsRub !== null
     ? customsValueRub + logisticsRub + totalCustomsPaymentsRub
     : null;
+
+  const autoCalculationKey = JSON.stringify([
+    amount, currency, logisticsAmount, logisticsCurrency, customsDeclarationDate, paymentDate,
+    year, month, manufactureDay, manualPowertrain, erevSerialConfirmed, manualP30,
+    engineDisplacementCc, icePowerKw, motorPowerKw, sourceName, sourceUrl, trimName,
+    selectedModel?.id ?? null, selectedDromGenerationId, selectedDromVariantId,
+  ]);
+
+  useEffect(() => {
+    const enteredAmount = Number(amount.replace(",", "."));
+    if (!amount.trim() || !Number.isFinite(enteredAmount) || enteredAmount <= 0 || modelChoicePending || loadingRates) {
+      return;
+    }
+    if (autoCalculationKey === lastAutoCalculationKey.current) return;
+
+    const timer = window.setTimeout(() => {
+      lastAutoCalculationKey.current = autoCalculationKey;
+      void refreshRatesAndCalculate();
+    }, 650);
+
+    return () => window.clearTimeout(timer);
+  }, [autoCalculationKey, amount, modelChoicePending, loadingRates, refreshRatesAndCalculate]);
 
   return (
     <div className="mt-8 grid gap-6 lg:grid-cols-[minmax(0,1.2fr)_minmax(300px,0.8fr)]">
@@ -623,7 +650,7 @@ export function ImportCalculatorForm() {
           <label className={labelClass}>
             Марка
             <input className={inputClass} list="calculator-brands" value={brandName}
-              onChange={(event) => { setBrandName(event.target.value); setModelName(""); setSelectedModelId(null); setModelChoiceConfirmed(false); setTrimName(""); setDromCatalog(null); setDromError(""); setDromLoading(false); setSelectedDromGenerationId(null); setSelectedDromVariantId(null); resetVehicleInputs(); }}
+              onChange={(event) => { setAmount(""); setBrandName(event.target.value); setModelName(""); setSelectedModelId(null); setModelChoiceConfirmed(false); setTrimName(""); setDromCatalog(null); setDromError(""); setDromLoading(false); setSelectedDromGenerationId(null); setSelectedDromVariantId(null); resetVehicleInputs(); }}
               placeholder="Например, Zeekr" />
             <datalist id="calculator-brands">
               {brands.map((item) => <option key={item.id} value={item.name} />)}
@@ -632,7 +659,7 @@ export function ImportCalculatorForm() {
           <label className={labelClass}>
             Модель
             <input className={inputClass} list="calculator-models" value={modelName}
-              onChange={(event) => { setModelName(event.target.value); setSelectedModelId(null); setModelChoiceConfirmed(false); setTrimName(""); setDromCatalog(null); setDromError(""); setDromLoading(Boolean(brandName.trim() && event.target.value.trim())); setSelectedDromGenerationId(null); setSelectedDromVariantId(null); resetVehicleInputs(); }}
+              onChange={(event) => { setAmount(""); setModelName(event.target.value); setSelectedModelId(null); setModelChoiceConfirmed(false); setTrimName(""); setDromCatalog(null); setDromError(""); setDromLoading(Boolean(brandName.trim() && event.target.value.trim())); setSelectedDromGenerationId(null); setSelectedDromVariantId(null); resetVehicleInputs(); }}
               placeholder="Например, 001" />
             <datalist id="calculator-models">
               {[...new Set(models.map((item) => item.name))].map((name) => <option key={name} value={name} />)}
@@ -641,7 +668,7 @@ export function ImportCalculatorForm() {
           <label className={labelClass}>
             Год выпуска
             <input className={inputClass} type="number" min="1990" max="2200" value={year}
-              onChange={(event) => { const nextYear = event.target.value; setSelectedModelId(null); setModelChoiceConfirmed(false); setTrimName(""); setDromCatalog(null); setDromError(""); setDromLoading(Boolean(brandName.trim() && modelName.trim() && Number.isInteger(Number(nextYear)) && Number(nextYear) >= 1900 && Number(nextYear) <= 2200)); setSelectedDromGenerationId(null); setSelectedDromVariantId(null); resetVehicleInputs(); setYear(nextYear); }} />
+              onChange={(event) => { const nextYear = event.target.value; setAmount(""); setSelectedModelId(null); setModelChoiceConfirmed(false); setTrimName(""); setDromCatalog(null); setDromError(""); setDromLoading(Boolean(brandName.trim() && modelName.trim() && Number.isInteger(Number(nextYear)) && Number(nextYear) >= 1900 && Number(nextYear) <= 2200)); setSelectedDromGenerationId(null); setSelectedDromVariantId(null); resetVehicleInputs(); setYear(nextYear); }} />
           </label>
           <div className="sm:col-span-2 rounded-xl border border-line bg-surface/60 p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -654,60 +681,35 @@ export function ImportCalculatorForm() {
             {dromError && <p className="mt-3 text-xs text-amber-700">{dromError} Можно продолжить ручной ввод.</p>}
             {dromCatalog && (
               <div className="mt-3 space-y-3">
-                <p className="text-xs text-ink-soft">Источник: <a className="text-charge underline" href={dromCatalog.sourceUrl} target="_blank" rel="noreferrer">открыть каталог Drom</a>. Найденные варианты ниже.</p>
-                {dromCatalog.generations.map((generation) => {
-                  const active = selectedDromGenerationId === generation.id;
-                  return (
-                    <div key={generation.id} className={`overflow-hidden rounded-xl border ${active ? "border-charge bg-charge/5" : "border-line bg-white"}`}>
-                      <button type="button" aria-pressed={active}
-                        onClick={() => { setSelectedDromGenerationId(generation.id); setSelectedDromVariantId(null); setTrimName(""); resetVehicleInputs(); }}
-                        className="flex w-full items-center gap-3 p-3 text-left hover:bg-surface/60">
-                        {generation.photoUrl ? (
-                          <span role="img" aria-label={generation.label} className="h-24 w-32 shrink-0 rounded-lg bg-cover bg-center" style={{ backgroundImage: `url("${generation.photoUrl}")` }} />
-                        ) : (
-                          <span className="flex h-24 w-32 shrink-0 items-center justify-center rounded-lg bg-surface text-xs text-ink-soft">Фото Drom недоступно</span>
-                        )}
-                        <span className="min-w-0 flex-1">
-                          <strong className="block text-sm text-ink">{generation.label}</strong>
-                          <span className="mt-1 block text-xs text-ink-soft">{generation.variants.length} комплектаций · каталог Drom</span>
-                        </span>
-                        <span className="text-xs font-medium text-charge">{active ? "Выбрано" : "Выбрать"}</span>
-                      </button>
-                      {active && (
-                        <div className="grid gap-2 border-t border-line p-3 sm:grid-cols-2">
-                          {generation.variants.map((variant) => {
-                            const chosen = selectedDromVariantId === variant.id;
-                            return (
-                              <button key={variant.id} type="button" aria-pressed={chosen}
-                                onClick={() => {
-                                  setSelectedDromVariantId(variant.id);
-                                  setTrimName(variant.name);
-                                  setSourceName("Drom.ru");
-                                  setSourceUrl(variant.url);
-                                  setManualPowertrain("");
-                                  setAmount("");
-                                  setRates(null);
-                                  setCustomsRates(null);
-                                }}
-                                className={`rounded-lg border p-3 text-left transition-colors ${chosen ? "border-charge bg-charge/5" : "border-line bg-white hover:border-charge/50"}`}>
-                                <strong className="block text-sm text-ink">{variant.name}</strong>
-                                {variant.period && <span className="mt-1 block text-xs text-ink-soft">Период: {variant.period}</span>}
-                                {variant.engine && <span className="mt-1 block text-xs text-ink-soft">Двигатель: {variant.engine}</span>}
-                                <span className="mt-2 block text-xs text-charge">{chosen ? "Выбрано" : "Выбрать комплектацию"}</span>
-                              </button>
-                            );
-                          })}
+                <p className="text-xs text-ink-soft">Источник: <a className="text-charge underline" href={dromCatalog.sourceUrl} target="_blank" rel="noreferrer">открыть каталог Drom</a>. Найденные поколения ниже.</p>
+                <div className="grid gap-3">
+                  {dromCatalog.generations.map((generation) => {
+                    const active = selectedDromGenerationId === generation.id;
+                    return (
+                      <div key={generation.id} className={`overflow-hidden rounded-xl border ${active ? "border-charge bg-charge/5" : "border-line bg-white"}`}>
+                        <button type="button" aria-pressed={active}
+                          onClick={() => { setSelectedDromGenerationId(generation.id); setSelectedDromVariantId(null); setTrimName(""); setAmount(""); resetVehicleInputs(); }}
+                          className="flex w-full items-center gap-3 p-3 text-left hover:bg-surface/60">
+                          {generation.photoUrl ? (
+                            <span role="img" aria-label={generation.label} className="h-24 w-32 shrink-0 rounded-lg bg-cover bg-center" style={{ backgroundImage: `url("${generation.photoUrl}")` }} />
+                          ) : (
+                            <span className="flex h-24 w-32 shrink-0 items-center justify-center rounded-lg bg-surface text-xs text-ink-soft">Фото Drom недоступно</span>
+                          )}
+                          <span className="min-w-0 flex-1">
+                            <strong className="block text-sm text-ink">{generation.label}</strong>
+                            <span className="mt-1 block text-xs text-ink-soft">{generation.variants.length} комплектаций · каталог Drom</span>
+                          </span>
+                          <span className="text-xs font-medium text-charge">{active ? "Выбрано" : "Выбрать"}</span>
+                        </button>
+                        <div className="border-t border-line px-3 py-2">
+                          <a href={generation.url} target="_blank" rel="noreferrer" className="text-xs text-charge underline">Открыть поколение на Drom</a>
                         </div>
-                      )}
-                      <div className="border-t border-line px-3 py-2">
-                        <a href={generation.url} target="_blank" rel="noreferrer" className="text-xs text-charge underline">Открыть поколение на Drom</a>
                       </div>
-                    </div>
-                  );
-                })}
-                {selectedDromVariantId && <p className="text-xs font-medium text-emerald-700">Выбрана комплектация из Drom. Технические параметры и применимость к конкретному автомобилю необходимо сверить по документам.</p>}
+                    );
+                  })}
+                </div>
               </div>
-            )}
+            )}}
           </div>
           {requiresModelChoice && !dromCatalog && (
             <div className="sm:col-span-2 space-y-3">
@@ -730,7 +732,7 @@ export function ImportCalculatorForm() {
                   return (
                     <div key={item.id} className={`overflow-hidden rounded-xl border transition-colors ${isSelected ? "border-charge bg-charge/5" : "border-line bg-white"}`}>
                       <button type="button" aria-pressed={isSelected}
-                        onClick={() => { setSelectedModelId(item.id); setModelChoiceConfirmed(true); setTrimName(""); resetVehicleInputs(); }}
+                        onClick={() => { setSelectedModelId(item.id); setModelChoiceConfirmed(true); setTrimName(""); setAmount(""); resetVehicleInputs(); }}
                         className="flex w-full cursor-pointer flex-col text-left outline-none transition-opacity hover:opacity-90 focus-visible:ring-2 focus-visible:ring-charge focus-visible:ring-inset sm:flex-row">
                         {photoAvailable ? (
                           <div role="img" aria-label={`${item.brandName} ${item.name} ${item.generation ?? ""}`}
@@ -772,8 +774,70 @@ export function ImportCalculatorForm() {
               Вариант: {[selectedModel.generation, selectedModel.modelCode, selectedModel.bodyStyle, selectedModel.facelift].filter(Boolean).join(" · ") || "не указано"}.
             </p>
           )}
+          {(selectedDromGeneration || (!dromCatalog?.generations.length && (!requiresModelChoice || modelChoiceConfirmed))) && (
+            <div className="sm:col-span-2 rounded-xl border border-charge/30 bg-surface/50 p-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <p className="text-sm font-semibold text-ink">Цена покупки автомобиля</p>
+                  <p className="mt-1 text-xs text-ink-soft">Введи цену по инвойсу или договору. По умолчанию — китайские юани (CNY).</p>
+                </div>
+                {amount.trim() && Number.isFinite(Number(amount.replace(",", "."))) && Number(amount.replace(",", ".")) > 0 && (
+                  <span className="rounded-full bg-charge/10 px-2.5 py-1 text-xs font-medium text-charge">Цена указана</span>
+                )}
+              </div>
+              <div className="mt-3 grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(180px,0.7fr)]">
+                <label className={labelClass}>
+                  Цена
+                  <input className={inputClass} type="number" min="0" step="any" value={amount}
+                    onChange={(event) => setAmount(event.target.value)} placeholder="Например, 104800" />
+                </label>
+                <label className={labelClass}>
+                  Валюта
+                  <select className={inputClass} value={currency}
+                    onChange={(event) => setCurrency(event.target.value as ImportCurrency)}>
+                    {(Object.keys(currencyLabels) as ImportCurrency[]).map((code) =>
+                      <option key={code} value={code}>{currencyLabels[code]}</option>
+                    )}
+                  </select>
+                </label>
+              </div>
+              <p className="mt-2 text-xs text-ink-soft">Источник цены: данные заказа, введённые вручную. Цена Drom не подставляется автоматически без подтверждённого совпадения конкретного автомобиля и его состояния.</p>
+            </div>
+          )}
+          {selectedDromGeneration && selectedDromGeneration.variants.length > 0 && (
+            <div className="sm:col-span-2 space-y-3">
+              <div>
+                <p className={labelClass}>Выбери комплектацию на Drom</p>
+                <p className="mt-1 text-xs text-ink-soft">Показываются только модификации выбранного поколения.</p>
+              </div>
+              <div className="grid gap-2 sm:grid-cols-2">
+                {selectedDromGeneration.variants.map((variant) => {
+                  const chosen = selectedDromVariantId === variant.id;
+                  return (
+                    <button key={variant.id} type="button" aria-pressed={chosen}
+                      onClick={() => {
+                        setSelectedDromVariantId(variant.id);
+                        setTrimName(variant.name);
+                        setSourceName("Drom.ru");
+                        setSourceUrl(variant.url);
+                        setManualPowertrain("");
+                        setRates(null);
+                        setCustomsRates(null);
+                      }}
+                      className={`rounded-lg border p-3 text-left transition-colors ${chosen ? "border-charge bg-charge/5" : "border-line bg-white hover:border-charge/50"}`}>
+                      <strong className="block text-sm text-ink">{variant.name}</strong>
+                      {variant.period && <span className="mt-1 block text-xs text-ink-soft">Период: {variant.period}</span>}
+                      {variant.engine && <span className="mt-1 block text-xs text-ink-soft">Двигатель: {variant.engine}</span>}
+                      <span className="mt-2 block text-xs text-charge">{chosen ? "Выбрано" : "Выбрать комплектацию"}</span>
+                    </button>
+                  );
+                })}
+              </div>
+              {selectedDromVariantId && <p className="text-xs font-medium text-emerald-700">Выбрана комплектация из Drom. Технические параметры и применимость к конкретному автомобилю необходимо сверить по документам.</p>}
+            </div>
+          )}
           {dromChoicePending && (
-            <p className="sm:col-span-2 rounded-lg border border-line bg-surface px-3 py-3 text-sm text-ink-soft">Сначала выбери поколение и комплектацию в каталоге Drom. После этого откроются поля для расчёта.</p>
+            <p className="sm:col-span-2 rounded-lg border border-line bg-surface px-3 py-3 text-sm text-ink-soft">Сначала выбери поколение и комплектацию в каталоге Drom. Цена доступна выше; технические поля откроются после выбора модификации.</p>
           )}
           {modelChoicePending && (
             <p className="sm:col-span-2 rounded-lg border border-line bg-surface px-3 py-3 text-sm text-ink-soft">
@@ -897,22 +961,8 @@ export function ImportCalculatorForm() {
       </section>
 
       <section className="rounded-2xl border border-line bg-white p-5 sm:p-7">
-        <h2 className="font-display text-lg font-semibold text-ink">Цена автомобиля</h2>
-        <p className="mt-1 text-sm text-ink-soft">Укажи цену автомобиля по инвойсу или договору. Доставку и страхование внеси отдельно в логистику.</p>
-        <label className={`${labelClass} mt-6`}>
-          Цена
-          <input className={inputClass} type="number" min="0" step="any" value={amount}
-            onChange={(event) => setAmount(event.target.value)} placeholder="Например, 180000" />
-        </label>
-        <label className={`${labelClass} mt-4`}>
-          Валюта
-          <select className={inputClass} value={currency}
-            onChange={(event) => setCurrency(event.target.value as ImportCurrency)}>
-            {(Object.keys(currencyLabels) as ImportCurrency[]).map((code) =>
-              <option key={code} value={code}>{currencyLabels[code]}</option>
-            )}
-          </select>
-        </label>
+        <h2 className="font-display text-lg font-semibold text-ink">Расходы и расчёт</h2>
+        <p className="mt-1 text-sm text-ink-soft">Логистика, актуальные курсы и обязательные платежи рассчитываются автоматически после ввода цены и по мере заполнения технических данных.</p>
 
         <label className={`${labelClass} mt-4`}>
           Логистика (доставка, страхование и прочие расходы)
@@ -931,11 +981,11 @@ export function ImportCalculatorForm() {
         </label>
         <button type="button" onClick={refreshRatesAndCalculate} disabled={loadingRates || modelChoicePending}
           className="mt-5 rounded-full bg-charge px-5 py-3 text-sm font-semibold text-white transition-colors hover:opacity-90 disabled:opacity-50">
-          {loadingRates ? "Получаю курсы ЦБ…" : "Получить курсы ЦБ и рассчитать платежи"}
+          {loadingRates ? "Получаю курсы ЦБ…" : "Обновить расчёт"}
         </button>
         {calculationMessage && <p className="mt-3 text-xs text-charge">{calculationMessage}</p>}
         {calculationError && <p className="mt-3 text-xs text-red-600">{calculationError}</p>}
-        <p className="mt-2 text-xs text-ink-soft">Курсы запрашиваются заново при каждом нажатии. Для отображения цены используется последний курс ЦБ; для таможенных платежей и логистики — курс на дату оформления. Для будущей даты это оценка по последнему опубликованному курсу.</p>
+        <p className="mt-2 text-xs text-ink-soft">Курсы запрашиваются заново при каждом нажатии. Цена пересчитывается по последнему опубликованному курсу ЦБ; для таможенных платежей и логистики используется курс на дату оформления. Для будущей даты это оценка по последнему опубликованному курсу.</p>
 
         <div className="mt-6 rounded-xl bg-surface p-4">
           <p className="text-xs font-medium text-ink-soft">Стоимость в рублях по курсу ЦБ</p>
@@ -1061,7 +1111,7 @@ export function ImportCalculatorForm() {
           </div>
           <h3 className="mt-6 text-sm font-semibold text-ink">Логистика</h3>
           <p className="mt-2 text-sm text-ink-soft">
-            {typeof logisticsRub === "number" ? `${new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 0 }).format(logisticsRub)} ₽` : "Для пересчёта логистики сначала получи курс ЦБ на дату оформления."}
+            {typeof logisticsRub === "number" ? `${new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 0 }).format(logisticsRub)} ₽` : logisticsAmount.trim() === "" || !Number.isFinite(logisticsValue) || logisticsValue <= 0 ? "Не рассчитана: укажи положительную сумму логистики." : "Для пересчёта логистики сначала получи курс ЦБ на дату оформления."}
             {" "}Логистика учитывается в общей стоимости по курсу на дату оформления, но не включается в таможенную стоимость автомобиля.
           </p>
           <h3 className="mt-6 text-sm font-semibold text-ink">Нулевая стоимость автомобиля</h3>
