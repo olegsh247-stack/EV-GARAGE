@@ -19,13 +19,17 @@ ALTER TABLE vehicle_reference_models
 ALTER TABLE vehicle_reference_models
   DROP CONSTRAINT IF EXISTS vehicle_reference_models_brand_id_name_generation_key;
 
+-- Existing rows with NULL generation may legitimately be duplicated because the
+-- previous UNIQUE constraint treated NULL values as distinct. Keep those rows
+-- migratable while enforcing full identity for source-backed generations.
 CREATE UNIQUE INDEX idx_vehicle_reference_models_variant_identity
   ON vehicle_reference_models (
     brand_id,
     name,
-    COALESCE(generation, ''),
+    generation,
     COALESCE(model_code, ''),
     COALESCE(body_style, ''),
     COALESCE(facelift, ''),
     COALESCE(market, '')
-  );
+  )
+  WHERE generation IS NOT NULL;
