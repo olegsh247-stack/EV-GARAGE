@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { calculatePersonalUseRecyclingFee } from "@/lib/import-calculator/recyclingFee";
 import { calculatePersonalImportCustoms, type CustomsPaymentResult } from "@/lib/import-calculator/customsDuty";
 import { classifyCustomsAge } from "@/lib/import-calculator/customsAge";
+import { findModelCandidates, findTrimCandidates, resolveModelSelection } from "@/lib/import-calculator/vehicleSelection";
 import type {
   CurrencyRates,
   ImportCurrency,
@@ -348,35 +349,25 @@ export function ImportCalculatorForm() {
     };
   }, [modelName, selectedBrand]);
 
-  const modelCandidates = models.filter((item) => {
-    const matchesName = item.name.toLowerCase() === modelName.trim().toLowerCase();
-    const matchesBrand = !selectedBrand || item.brandId === selectedBrand.id;
-    const productionYear = Number(year);
-    const matchesYear = Number.isInteger(productionYear) &&
-      (item.productionYearFrom === null || productionYear > item.productionYearFrom ||
-        (productionYear === item.productionYearFrom &&
-          (!month || item.productionMonthFrom === null || Number(month) >= item.productionMonthFrom))) &&
-      (item.productionYearTo === null || productionYear < item.productionYearTo ||
-        (productionYear === item.productionYearTo &&
-          (!month || item.productionMonthTo === null || Number(month) <= item.productionMonthTo)));
-    return matchesName && matchesBrand && matchesYear;
-  });
+  const modelCandidates = findModelCandidates(
+    models,
+    modelName,
+    selectedBrand?.id ?? null,
+    Number(year),
+    month ? Number(month) : null,
+  );
 
-  const selectedModelById = selectedModelId !== null
-    ? modelCandidates.find((item) => item.id === selectedModelId) ?? null
-    : null;
-  const selectedModel = selectedModelById ?? (modelCandidates.length === 1 ? modelCandidates[0] : null);
-  const requiresModelChoice = modelCandidates.length > 1;
-  const modelChoicePending = requiresModelChoice && !selectedModel;
+  const { selectedModel, choicePending: modelChoicePending } = resolveModelSelection(
+    modelCandidates,
+    selectedModelId,
+  );
 
-  const trimCandidates = useMemo(() => trims.filter((item) => {
-    const productionYear = Number(year);
-    return Number.isInteger(productionYear) &&
-      (item.productionYearFrom === null || productionYear > item.productionYearFrom ||
-        (productionYear === item.productionYearFrom && (!month || item.productionMonthFrom === null || Number(month) >= item.productionMonthFrom))) &&
-      (item.productionYearTo === null || productionYear < item.productionYearTo ||
-        (productionYear === item.productionYearTo && (!month || item.productionMonthTo === null || Number(month) <= item.productionMonthTo)));
-  }), [trims, year, month]);
+  const trimCandidates = useMemo(() => findTrimCandidates(
+    trims,
+    Number(year),
+    month ? Number(month) : null,
+    selectedModel?.id ?? null,
+  ), [trims, year, month, selectedModel]);
 
   const selectedTrim = trimCandidates.find((item) =>
     item.name.toLowerCase() === trimName.trim().toLowerCase() &&
