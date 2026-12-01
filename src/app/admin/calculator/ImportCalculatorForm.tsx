@@ -5,6 +5,7 @@ import { calculatePersonalUseRecyclingFee } from "@/lib/import-calculator/recycl
 import { calculatePersonalImportCustoms, type CustomsPaymentResult } from "@/lib/import-calculator/customsDuty";
 import { classifyCustomsAge } from "@/lib/import-calculator/customsAge";
 import { findModelCandidates, findTrimCandidates, resolveModelSelection } from "@/lib/import-calculator/vehicleSelection";
+import { restoreCalculationSnapshot } from "@/lib/import-calculator/restoreCalculationSnapshot";
 import type {
   CurrencyRates,
   ImportCurrency,
@@ -230,6 +231,7 @@ export function ImportCalculatorForm() {
           modelProductionMonthFrom: selectedModel?.productionMonthFrom ?? null,
           modelProductionYearTo: selectedModel?.productionYearTo ?? null,
           modelProductionMonthTo: selectedModel?.productionMonthTo ?? null,
+          referenceModelId: selectedModel?.id ?? null,
           modelCatalogUrl: selectedModel?.catalogUrl ?? null,
           modelPhotoUrl: selectedModel?.photoUrl ?? null,
           trim: trimName.trim(),
@@ -338,7 +340,7 @@ export function ImportCalculatorForm() {
       .then((data: { models: VehicleReferenceModel[] }) => {
         if (active) {
           setModels(data.models ?? []);
-          setSelectedModelId(null);
+          setSelectedModelId((current) => current !== null && (data.models ?? []).some((item) => item.id === current) ? current : null);
         }
       })
       .catch(() => {
@@ -347,7 +349,7 @@ export function ImportCalculatorForm() {
     return () => {
       active = false;
     };
-  }, [modelName, selectedBrand]);
+  }, [modelName, selectedBrand, selectedModelId]);
 
   const modelCandidates = findModelCandidates(
     models,
@@ -390,6 +392,38 @@ export function ImportCalculatorForm() {
       active = false;
     };
   }, [trimName, selectedModel]);
+
+  function restoreHistoryCalculation(item: (typeof calculationHistory)[number]) {
+    const restored = restoreCalculationSnapshot(item.inputSnapshot, item.currencySnapshot);
+    setBrandName(restored.brandName);
+    setModelName(restored.modelName);
+    setTrimName(restored.trimName);
+    setSelectedModelId(restored.selectedModelId);
+    setYear(restored.year);
+    setMonth(restored.month);
+    setManufactureDay(restored.manufactureDay);
+    setManualPowertrain(restored.manualPowertrain);
+    setErevSerialConfirmed(restored.erevSerialConfirmed);
+    setPersonalUseCriteriaConfirmed(restored.personalUseCriteriaConfirmed);
+    setAmount(restored.amount);
+    setCurrency(restored.currency);
+    setLogisticsAmount(restored.logisticsAmount);
+    setLogisticsCurrency(restored.logisticsCurrency);
+    setManualP30(restored.manualP30);
+    setEngineDisplacementCc(restored.engineDisplacementCc);
+    setIcePowerKw(restored.icePowerKw);
+    setMotorPowerKw(restored.motorPowerKw);
+    setBatteryKwh(restored.batteryKwh);
+    setSourceName(restored.sourceName);
+    setSourceUrl(restored.sourceUrl);
+    setCustomsDeclarationDate(restored.customsDeclarationDate);
+    setPaymentDate(restored.paymentDate);
+    setRates(restored.rates);
+    setCustomsRates(restored.customsRates);
+    setRateError("");
+    setCalculationError("");
+    setCalculationMessage(`Расчёт №${item.id} восстановлен. Проверь данные и при необходимости обнови курсы перед новым расчётом.`);
+  }
 
   async function saveReferenceVehicle() {
     setSavingReference(true);
@@ -951,6 +985,7 @@ export function ImportCalculatorForm() {
                     <p className="mt-1 text-ink-soft">
                       Курс для цены от {new Date(item.currencySnapshot.current.rateDate).toLocaleDateString("ru-RU")} · курс для таможни от {new Date(item.currencySnapshot.customs.rateDate).toLocaleDateString("ru-RU")}
                     </p>
+                    <button type="button" onClick={() => restoreHistoryCalculation(item)} className="mt-2 rounded-full border border-line px-3 py-1.5 text-xs font-medium text-charge hover:bg-surface">Восстановить расчёт</button>
                     <details className="mt-2">
                       <summary className="cursor-pointer text-charge underline">Полный снимок расчёта</summary>
                       <pre className="mt-2 max-h-64 overflow-auto whitespace-pre-wrap break-words rounded bg-surface p-2 text-[10px] leading-4 text-ink-soft">
