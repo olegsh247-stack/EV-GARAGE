@@ -210,12 +210,15 @@ export function ImportCalculatorForm() {
       const customsTotal = customsPayment.status === "calculated"
         ? customsPayment.totalCustomsRub
         : null;
+      const recyclingFeeRub = recyclingFee?.status === "calculated" ? recyclingFee.amountRub : null;
+      const totalCustomsPaymentsRub = customsTotal !== null && recyclingFeeRub !== null
+        ? customsTotal + recyclingFeeRub
+        : null;
       const totalBeforeRecycling = customsValueRub !== null && customsTotal !== null
         ? customsValueRub + logisticsRub + customsTotal
         : null;
-      const recyclingFeeRub = recyclingFee?.status === "calculated" ? recyclingFee.amountRub : null;
-      const totalImportCostRub = totalBeforeRecycling !== null && recyclingFeeRub !== null
-        ? totalBeforeRecycling + recyclingFeeRub
+      const totalImportCostRub = customsValueRub !== null && typeof logisticsRub === "number" && totalCustomsPaymentsRub !== null
+        ? customsValueRub + logisticsRub + totalCustomsPaymentsRub
         : null;
 
       const inputSnapshot = {
@@ -271,6 +274,7 @@ export function ImportCalculatorForm() {
         logisticsRub,
         recyclingFee,
         totalBeforeRecycling,
+        totalCustomsPaymentsRub,
         totalImportCostRub,
       };
       const savedResponse = await fetch("/api/admin/calculator/calculations", {
@@ -887,8 +891,8 @@ export function ImportCalculatorForm() {
               )}
               <p className="mt-3 text-sm text-ink">Сбор за таможенные операции: <strong>{new Intl.NumberFormat("ru-RU").format(customsPayment.customsFeeRub)} ₽</strong></p>
               <div className="mt-3 border-t border-line pt-3">
-                <p className="text-xs text-ink-soft">Всего таможенных платежей</p>
-                <p className="font-display text-2xl font-bold text-ink">{new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 0 }).format(customsPayment.totalCustomsRub)} ₽</p>
+                <p className="text-xs text-ink-soft">Таможенные платежи без утилизационного сбора</p>
+                <p className="font-display text-xl font-bold text-ink">{new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 0 }).format(customsPayment.totalCustomsRub)} ₽</p>
               </div>
               {customsRates?.isEstimate && <p className="mt-2 text-xs text-amber-700">Дата оформления в будущем: использован последний доступный курс ЦБ от {new Date(customsRates.rateDate).toLocaleDateString("ru-RU")}.</p>}
               {customsPayment.warnings.map((warning) => <p key={warning} className="mt-2 text-xs text-amber-700">{warning}</p>)}
@@ -902,28 +906,9 @@ export function ImportCalculatorForm() {
               {customsPayment.legalBasis.map((basis) => <li key={basis}>• {basis}</li>)}
             </ul>
           )}
-          <h3 className="mt-6 text-sm font-semibold text-ink">Логистика</h3>
-          <p className="mt-2 text-sm text-ink-soft">
-            {typeof logisticsRub === "number" ? `${new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 0 }).format(logisticsRub)} ₽` : "Для пересчёта логистики сначала получи курс ЦБ на дату оформления."}
-            {" "}Логистика учитывается в общей стоимости по курсу на дату оформления, но не включается в стоимость автомобиля для расчёта таможенных платежей.
-          </p>
-          <h3 className="mt-6 text-sm font-semibold text-ink">Общая стоимость</h3>
-          {totalBeforeRecycling !== null ? (
-            <div className="mt-3 rounded-xl border border-line bg-surface p-4">
-              <p className="text-xs text-ink-soft">Автомобиль по курсу таможенной даты + логистика + таможенные платежи</p>
-              <p className="font-display text-2xl font-bold text-ink">{new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 0 }).format(totalBeforeRecycling)} ₽</p>
-              {totalImportCostRub !== null ? (
-                <p className="mt-2 text-sm text-ink">С утилизационным сбором: <strong>{new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 0 }).format(totalImportCostRub)} ₽</strong></p>
-              ) : (
-                <p className="mt-2 text-xs text-amber-700">Утилизационный сбор для выбранного типа силовой установки ещё не рассчитан — итоговая стоимость неполная.</p>
-              )}
-            </div>
-          ) : (
-            <p className="mt-2 text-xs text-ink-soft">Общая стоимость появится после успешного расчёта таможенных платежей.</p>
-          )}
-          <h3 className="mt-6 text-sm font-semibold text-ink">Утилизационный сбор · РФ · 2026</h3>
+          <h4 className="mt-5 text-sm font-semibold text-ink">Утилизационный сбор</h4>
           <p className="mt-2 text-xs leading-5 text-ink-soft">
-            Льготная сумма применяется только при одновременном выполнении условий личного ввоза. Для ДВС и не последовательных гибридов дополнительно действуют пределы 3 000 см³ и 160 л. с.; для BEV/EREV — 80 л. с. по P30.
+            Рассчитывается по отдельной нормативной таблице, но включается в общий раздел таможенных платежей и в их итоговую сумму.
           </p>
           <label className={`${labelClass} mt-3`}>
             Дата расчёта / уплаты утильсбора
@@ -931,9 +916,9 @@ export function ImportCalculatorForm() {
               onChange={(event) => setPaymentDate(event.target.value)} />
           </label>
           {recyclingFee?.status === "calculated" ? (
-            <div className="mt-4 rounded-xl border border-line bg-surface p-4">
-              <p className="text-xs text-ink-soft">Расчётный утилизационный сбор</p>
-              <p className="mt-1 font-display text-2xl font-bold text-ink">
+            <div className="mt-3 rounded-xl border border-line bg-surface p-4">
+              <p className="text-xs text-ink-soft">Утилизационный сбор</p>
+              <p className="mt-1 font-display text-xl font-bold text-ink">
                 {new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 0 }).format(recyclingFee.amountRub)} ₽
               </p>
               <p className="mt-1 text-xs text-ink-soft">
@@ -953,9 +938,30 @@ export function ImportCalculatorForm() {
           ) : (
             <p className="mt-3 text-xs text-ink-soft">Выбери силовую установку и укажи необходимые технические характеристики.</p>
           )}
-          <p className="mt-4 text-xs leading-5 text-ink-soft">
-            Утилизационный сбор рассчитывается отдельно от таможенных платежей. В общей стоимости он учитывается только при успешном расчёте; если не хватает документальных характеристик или подтверждения условий личного ввоза, итог остаётся неполным.
+          <div className="mt-4 rounded-xl border border-line bg-surface p-4">
+            <p className="text-xs text-ink-soft">Итого таможенные платежи, включая утилизационный сбор</p>
+            {totalCustomsPaymentsRub !== null ? (
+              <p className="mt-1 font-display text-2xl font-bold text-ink">
+                {new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 0 }).format(totalCustomsPaymentsRub)} ₽
+              </p>
+            ) : (
+              <p className="mt-1 text-xs text-amber-700">Итог не рассчитан: необходимо успешно рассчитать и таможенные платежи, и утилизационный сбор.</p>
+            )}
+          </div>
+          <h3 className="mt-6 text-sm font-semibold text-ink">Логистика</h3>
+          <p className="mt-2 text-sm text-ink-soft">
+            {typeof logisticsRub === "number" ? `${new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 0 }).format(logisticsRub)} ₽` : "Для пересчёта логистики сначала получи курс ЦБ на дату оформления."}
+            {" "}Логистика учитывается в общей стоимости по курсу на дату оформления, но не включается в таможенную стоимость автомобиля.
           </p>
+          <h3 className="mt-6 text-sm font-semibold text-ink">Нулевая стоимость автомобиля</h3>
+          {totalImportCostRub !== null ? (
+            <div className="mt-3 rounded-xl border border-line bg-surface p-4">
+              <p className="text-xs text-ink-soft">Стоимость автомобиля + логистика + все таможенные платежи, включая утильсбор</p>
+              <p className="font-display text-2xl font-bold text-ink">{new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 0 }).format(totalImportCostRub)} ₽</p>
+            </div>
+          ) : (
+            <p className="mt-2 text-xs text-amber-700">Нулевая стоимость не рассчитана: отсутствует хотя бы один обязательный платёж или исходное значение.</p>
+          )}
           <h3 className="mt-6 text-sm font-semibold text-ink">История расчётов</h3>
           {historyError && <p className="mt-2 text-xs text-red-600">{historyError}</p>}
           {calculationHistory.length === 0 ? (
