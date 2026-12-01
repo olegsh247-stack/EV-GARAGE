@@ -105,11 +105,11 @@ test("incomplete recycling-fee evidence prevents a complete import total", async
       personalUseCriteriaConfirmed: false,
       erevSerialConfirmed: false,
     });
-    assert.equal(recycling.status, "blocked");
     const recyclingAmount = recycling.status === "calculated" ? recycling.amountRub : null;
     const completeTotal = customs.status === "calculated" && recyclingAmount !== null
       ? 1_150_000 + 13_000 + customs.totalCustomsRub + recyclingAmount
       : null;
+    assert.equal(recycling.status, "blocked");
     assert.equal(completeTotal, null);
   });
 });
