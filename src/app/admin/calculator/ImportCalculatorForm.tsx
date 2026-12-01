@@ -562,11 +562,11 @@ export function ImportCalculatorForm() {
               erevSerialConfirmed,
               declarationDate: customsDeclarationDate,
             });
-  const totalBeforeRecycling = customsValueRub !== null && typeof logisticsRub === "number" && customsPayment.status === "calculated"
-    ? customsValueRub + logisticsRub + customsPayment.totalCustomsRub
+  const totalCustomsPaymentsRub = customsPayment.status === "calculated" && recyclingFee?.status === "calculated"
+    ? customsPayment.totalCustomsRub + recyclingFee.amountRub
     : null;
-  const totalImportCostRub = totalBeforeRecycling !== null && recyclingFee?.status === "calculated"
-    ? totalBeforeRecycling + recyclingFee.amountRub
+  const totalImportCostRub = customsValueRub !== null && typeof logisticsRub === "number" && totalCustomsPaymentsRub !== null
+    ? customsValueRub + logisticsRub + totalCustomsPaymentsRub
     : null;
 
   return (
