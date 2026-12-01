@@ -408,11 +408,6 @@ export function ImportCalculatorForm() {
     selectedModelId,
   );
   const modelChoicePending = !dromCatalog?.generations.length && requiresModelChoice && (!selectedModel || !modelChoiceConfirmed);
-  const dromChoicePending = Boolean(
-    dromCatalog?.generations.length &&
-    (!selectedDromGeneration || (selectedDromGeneration.variants.length > 0 && !selectedDromVariantId)),
-  );
-
   const trimCandidates = findTrimCandidates(
     trims,
     Number(year),
@@ -422,6 +417,11 @@ export function ImportCalculatorForm() {
 
   const selectedDromGeneration = dromCatalog?.generations.find((item) => item.id === selectedDromGenerationId) ?? null;
   const selectedDromVariant = selectedDromGeneration?.variants.find((item) => item.id === selectedDromVariantId) ?? null;
+  const dromChoicePending = Boolean(
+    dromCatalog?.generations.length &&
+    (!selectedDromGeneration || (selectedDromGeneration.variants.length > 0 && !selectedDromVariantId)),
+  );
+
 
   const selectedTrim = selectedDromVariant ? null : trimCandidates.find((item) =>
     item.name.toLowerCase() === trimName.trim().toLowerCase() &&
