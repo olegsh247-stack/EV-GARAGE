@@ -19,7 +19,7 @@ test("BEV uses documented P30 for recycling fee and aggregate customs", () => {
   });
   assert.equal(fee.status, "calculated");
   if (fee.status === "calculated") {
-    assert.equal(fee.powerBasis.includes("30-минутной"), true);
+    assert.equal(fee.powerBasis.includes("30-минутная мощность"), true);
     assert.equal(fee.amountRub, 3_400);
   }
   const customs = calculatePersonalImportCustoms({
@@ -68,7 +68,7 @@ for (const powertrain of ["PHEV", "HEV"] as const) {
     if (fee.status === "calculated") {
       assert.equal(fee.calculatedPowerKw, 110);
       assert.equal(fee.amountRub, 3_400);
-      assert.equal(fee.powerBasis.includes("P30"), true);
+      assert.equal(fee.powerBasis.includes("30-минутная мощность"), true);
     }
     const customs = calculatePersonalImportCustoms({
       powertrain, ageCategory: "up_to_3_years", customsValueRub: 2_000_000,
