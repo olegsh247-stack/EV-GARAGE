@@ -365,12 +365,12 @@ export function ImportCalculatorForm() {
     selectedModelId,
   );
 
-  const trimCandidates = useMemo(() => findTrimCandidates(
+  const trimCandidates = findTrimCandidates(
     trims,
     Number(year),
     month ? Number(month) : null,
     selectedModel?.id ?? null,
-  ), [trims, year, month, selectedModel?.id]);
+  );
 
   const selectedTrim = trimCandidates.find((item) =>
     item.name.toLowerCase() === trimName.trim().toLowerCase() &&
