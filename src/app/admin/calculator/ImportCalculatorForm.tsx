@@ -102,7 +102,6 @@ export function ImportCalculatorForm() {
 
   function resetVehicleInputs() {
     setManualPowertrain("");
-    setYear(String(new Date().getFullYear()));
     setMonth("");
     setManufactureDay("");
     setManualP30("");
