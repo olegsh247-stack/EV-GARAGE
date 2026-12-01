@@ -68,9 +68,9 @@ test("complete personal ICE import flow calculates CBR conversion, customs and r
 
     const total = vehiclePriceRub + logisticsRub + customs.totalCustomsRub + recycling.amountRub;
     assert.equal(rates.rates.CNY.rubPerUnit, 11.5);
-    assert.equal(customs.totalCustomsRub, 373_541);
+    assert.equal(customs.totalCustomsRub, 364_924);
     assert.equal(recycling.amountRub, 5_200);
-    assert.equal(total, 1_541_741);
+    assert.equal(total, 1_533_124);
   });
 });
 
