@@ -12,7 +12,6 @@ const base = {
   manufactureMonth: 1,
   manufactureDay: 10,
   paymentDate: "2026-11-30",
-  personalUseCriteriaConfirmed: true,
   erevSerialConfirmed: false,
 };
 
@@ -162,12 +161,13 @@ test("EREV requires documented confirmation of serial architecture", () => {
   if (result.status === "blocked") assert.match(result.reason, /последовательн|генератор/i);
 });
 
-test("personal-use eligibility conditions must be confirmed", () => {
-  const result = calculatePersonalUseRecyclingFee({
-    ...base,
-    personalUseCriteriaConfirmed: false,
-  });
-  assert.equal(result.status, "blocked");
+test("personal-use calculation does not require a separate user confirmation", () => {
+  const result = calculatePersonalUseRecyclingFee(base);
+  assert.equal(result.status, "calculated");
+  if (result.status === "calculated") {
+    assert.equal(result.calculationType, "personal_reduced");
+    assert.equal(result.amountRub, 5_200);
+  }
 });
 
 test("exact three-year anniversary remains in the up-to-three-year band", () => {
