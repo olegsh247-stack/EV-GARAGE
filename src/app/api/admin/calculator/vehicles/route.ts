@@ -9,6 +9,7 @@ import {
 import { getImportCurrencyRates } from "@/lib/import-calculator/exchangeRates";
 import { jsonError } from "@/lib/apiError";
 import type { ReferencePowertrain } from "@/lib/import-calculator/types";
+import { searchDromCatalog } from "@/lib/import-calculator/dromCatalog";
 
 const POWERTRAINS: ReferencePowertrain[] = ["BEV", "EREV", "PHEV", "HEV", "ICE"];
 
@@ -28,6 +29,16 @@ export async function GET(request: NextRequest) {
   const search = params.get("q") ?? "";
 
   try {
+    if (type === "drom-catalog") {
+      const brand = params.get("brand") ?? "";
+      const model = params.get("model") ?? "";
+      const year = Number(params.get("year"));
+      const result = await searchDromCatalog(brand, model, year);
+      return NextResponse.json(result, {
+        headers: { "Cache-Control": "no-store, max-age=0" },
+      });
+    }
+
     if (type === "brands") {
       const brands = await searchReferenceBrands(search);
       return NextResponse.json({ brands });
